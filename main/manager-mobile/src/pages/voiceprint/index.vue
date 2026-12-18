@@ -165,7 +165,7 @@ function openAddDialog() {
     }
     catch (error: any) {
       // Catch the error indicating that the voiceprint API is not configured.
-      if (error.message && error.message.includes('请求错误[10054]')) {
+      if (error.message && error.message.includes('Request error[10054]')) {
         toast.error(t('voiceprint.voiceprintInterfaceNotConfigured'))
       }
       else {

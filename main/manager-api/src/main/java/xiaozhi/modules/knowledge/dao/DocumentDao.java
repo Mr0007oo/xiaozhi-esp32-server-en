@@ -5,7 +5,7 @@ import xiaozhi.common.dao.BaseDao;
 import xiaozhi.modules.knowledge.entity.DocumentEntity;
 
 /**
- * 文档 DAO
+ * Document data access object.
  */
 @Mapper
 public interface DocumentDao extends BaseDao<DocumentEntity> {

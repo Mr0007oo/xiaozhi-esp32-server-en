@@ -12,7 +12,7 @@ import xiaozhi.modules.agent.dto.AgentChatSessionDTO;
 import xiaozhi.modules.agent.entity.AgentChatHistoryEntity;
 
 /**
- * {@link AgentChatHistoryEntity} 智能体聊天历史记录Dao对象
+ * DAO for agent chat history records in {@link AgentChatHistoryEntity}
  *
  * @author Goody
  * @version 1.0, 2025/4/30
@@ -22,37 +22,37 @@ import xiaozhi.modules.agent.entity.AgentChatHistoryEntity;
 public interface AiAgentChatHistoryDao extends BaseMapper<AgentChatHistoryEntity> {
 
     /**
-     * 分页查询智能体的会话列表（按 session_id 聚合）
+     * Query the agent's sessions with pagination, grouped by session_id
      */
     IPage<AgentChatSessionDTO> selectSessionPage(@Param("page") IPage<AgentChatSessionDTO> page,
             @Param("agentId") String agentId);
 
     /**
-     * 根据智能体ID删除聊天历史记录
+     * Delete chat history by agent ID
      *
-     * @param agentId 智能体ID
+     * @param agentId agent ID
      */
     void deleteHistoryByAgentId(String agentId);
 
     /**
-     * 根据智能体ID删除音频ID
+     * Delete audio IDs by agent ID
      *
-     * @param agentId 智能体ID
+     * @param agentId agent ID
      */
     void deleteAudioIdByAgentId(String agentId);
 
     /**
-     * 根据智能体ID获取所有音频ID列表
+     * Get all audio IDs by agent ID
      *
-     * @param agentId 智能体ID
-     * @return 音频ID列表
+     * @param agentId agent ID
+     * @return list of audio IDs
      */
     List<String> getAudioIdsByAgentId(String agentId);
 
     /**
-     * 批量删除音频
+     * Delete audio in batches
      *
-     * @param audioIds 音频ID列表
+     * @param audioIds list of audio IDs
      */
     void deleteAudioByIds(@Param("audioIds") List<String> audioIds);
 }

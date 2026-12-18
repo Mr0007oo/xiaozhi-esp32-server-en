@@ -33,7 +33,7 @@ import xiaozhi.modules.agent.entity.AgentTemplateEntity;
 import xiaozhi.modules.agent.service.AgentTemplateService;
 import xiaozhi.modules.agent.vo.AgentTemplateVO;
 
-@Tag(name = "智能体模板管理")
+@Tag(name = "Agent template management")
 @AllArgsConstructor
 @RestController
 @RequestMapping("/agent/template")
@@ -41,10 +41,10 @@ public class AgentTemplateController {
     
     private final AgentTemplateService agentTemplateService;
     
-    // 单独用 normal 权限（而非类级 superAdmin）是有意保留：
-    // 普通用户也需查询可用模板，与 /page 的管理入口分离，保持原行为契约。
+    // The normal permission (rather than class-level superAdmin) is intentional:
+    // regular users also need to query available templates. Keep this separate from the /page admin endpoint to preserve the existing behavior contract.
     @GetMapping
-    @Operation(summary = "智能体模板列表")
+    @Operation(summary = "Agent template list")
     @RequiresPermissions("sys:role:normal")
     public Result<List<AgentTemplateEntity>> getAgentTemplates() {
         List<AgentTemplateEntity> list = agentTemplateService
@@ -53,22 +53,22 @@ public class AgentTemplateController {
     }
 
     @GetMapping("/page")
-    @Operation(summary = "获取模板分页列表")
+    @Operation(summary = "Get paginated templates")
     @RequiresPermissions("sys:role:superAdmin")
     @Parameters({
-            @Parameter(name = Constant.PAGE, description = "当前页码，从1开始", required = true),
-            @Parameter(name = Constant.LIMIT, description = "每页显示记录数", required = true),
-            @Parameter(name = "agentName", description = "模板名称，模糊查询")
+            @Parameter(name = Constant.PAGE, description = "Current page number, starting at 1", required = true),
+            @Parameter(name = Constant.LIMIT, description = "Number of records per page", required = true),
+            @Parameter(name = "agentName", description = "Template name; partial match")
     })
     public Result<PageData<AgentTemplateVO>> getAgentTemplatesPage(
             @Parameter(hidden = true) @RequestParam Map<String, Object> params) {
         
-        // 创建分页对象
+        // Create the page object
         int page = Integer.parseInt(params.getOrDefault(Constant.PAGE, "1").toString());
         int limit = Integer.parseInt(params.getOrDefault(Constant.LIMIT, "10").toString());
         Page<AgentTemplateEntity> pageInfo = new Page<>(page, limit);
         
-        // 创建查询条件
+        // Create query conditions
         QueryWrapper<AgentTemplateEntity> wrapper = new QueryWrapper<>();
         String agentName = (String) params.get("agentName");
         if (agentName != null && !agentName.isEmpty()) {
@@ -76,94 +76,94 @@ public class AgentTemplateController {
         }
         wrapper.orderByAsc("sort");
         
-        // 执行分页查询
+        // Execute the paginated query
         IPage<AgentTemplateEntity> pageResult = agentTemplateService.page(pageInfo, wrapper);
         
-        // 使用ConvertUtils转换为VO列表
+        // Convert the results to a VO list using ConvertUtils
         List<AgentTemplateVO> voList = ConvertUtils.sourceToTarget(pageResult.getRecords(), AgentTemplateVO.class);
 
-        // 修复：使用构造函数创建PageData对象，而不是无参构造+setter
+        // Use the constructor to create PageData instead of a no-argument constructor and setters
         PageData<AgentTemplateVO> pageData = new PageData<>(voList, pageResult.getTotal());
 
         return new Result<PageData<AgentTemplateVO>>().ok(pageData);
     }
     
     @GetMapping("/{id}")
-    @Operation(summary = "获取模板详情")
+    @Operation(summary = "Get template details")
     @RequiresPermissions("sys:role:superAdmin")
     public Result<AgentTemplateVO> getAgentTemplateById(@PathVariable("id") String id) {
         AgentTemplateEntity template = agentTemplateService.getById(id);
         if (template == null) {
-            return ResultUtils.error("模板不存在");
+            return ResultUtils.error("Template not found");
         }
         
-        // 使用ConvertUtils转换为VO
+        // Convert to a VO using ConvertUtils
         AgentTemplateVO vo = ConvertUtils.sourceToTarget(template, AgentTemplateVO.class);
         
         return ResultUtils.success(vo);
     }
     
     @PostMapping
-    @Operation(summary = "创建模板")
+    @Operation(summary = "Create a template")
     @RequiresPermissions("sys:role:superAdmin")
     public Result<AgentTemplateEntity> createAgentTemplate(@Valid @RequestBody AgentTemplateEntity template) {
-        // 设置排序值为下一个可用的序号
+        // Set the sort order to the next available value
         template.setSort(agentTemplateService.getNextAvailableSort());
         
         boolean saved = agentTemplateService.save(template);
         if (saved) {
             return ResultUtils.success(template);
         } else {
-            return ResultUtils.error("创建模板失败");
+            return ResultUtils.error("Failed to create template");
         }
     }
     
     @PutMapping
-    @Operation(summary = "更新模板")
+    @Operation(summary = "Update a template")
     @RequiresPermissions("sys:role:superAdmin")
     public Result<AgentTemplateEntity> updateAgentTemplate(@Valid @RequestBody AgentTemplateEntity template) {
         boolean updated = agentTemplateService.updateById(template);
         if (updated) {
             return ResultUtils.success(template);
         } else {
-            return ResultUtils.error("更新模板失败");
+            return ResultUtils.error("Failed to update template");
         }
     }
     
     @DeleteMapping("/{id}")
-    @Operation(summary = "删除模板")
+    @Operation(summary = "Delete a template")
     @RequiresPermissions("sys:role:superAdmin")
     public Result<String> deleteAgentTemplate(@PathVariable("id") String id) {
-        // 先查询要删除的模板信息，获取其排序值
+        // Look up the template first to get its sort order
         AgentTemplateEntity template = agentTemplateService.getById(id);
         if (template == null) {
-            return ResultUtils.error("模板不存在");
+            return ResultUtils.error("Template not found");
         }
         
         Integer deletedSort = template.getSort();
         
-        // 执行删除操作
+        // Delete the template
         boolean deleted = agentTemplateService.removeById(id);
         if (deleted) {
-            // 删除成功后，重新排序剩余模板
+            // Reorder the remaining templates after a successful deletion
             agentTemplateService.reorderTemplatesAfterDelete(deletedSort);
-            return ResultUtils.success("删除模板成功");
+            return ResultUtils.success("Template deleted successfully");
         } else {
-            return ResultUtils.error("删除模板失败");
+            return ResultUtils.error("Failed to delete template");
         }
     }
     
     
-    // 添加新的批量删除方法，使用不同的URL
+    // Add a new bulk-delete method with a different URL
     @PostMapping("/batch-remove")
-    @Operation(summary = "批量删除模板")
+    @Operation(summary = "Delete templates in bulk")
     @RequiresPermissions("sys:role:superAdmin")
     public Result<String> batchRemoveAgentTemplates(@RequestBody List<String> ids) {
         boolean deleted = agentTemplateService.removeByIds(ids);
         if (deleted) {
-            return ResultUtils.success("批量删除成功");
+            return ResultUtils.success("Bulk deletion succeeded");
         } else {
-            return ResultUtils.error("批量删除模板失败");
+            return ResultUtils.error("Failed to delete templates in bulk");
         }
     }
 }

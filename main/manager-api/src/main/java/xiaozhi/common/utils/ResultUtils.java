@@ -1,7 +1,7 @@
 package xiaozhi.common.utils;
 
 /**
- * 返回响应体工具类
+ * Utilities for creating response bodies
  */
 public class ResultUtils
 {

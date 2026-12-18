@@ -171,7 +171,7 @@ async function handleSendSmsCode() {
   }
   catch (error: any) {
     // Handle verification code errors.
-    if (error.message.includes('请求错误[10067]')) {
+    if (error.message.includes('Request error[10067]')) {
       toast.warning(t('login.captchaError'))
     }
     // Fetch a new graphic verification code if sending fails.
@@ -266,7 +266,7 @@ async function handleResetPassword() {
   }
   catch (error: any) {
     // Handle verification code errors.
-    if (error.message.includes('请求错误[10067]')) {
+    if (error.message.includes('Request error[10067]')) {
       toast.warning(t('login.captchaError'))
     }
     // Fetch a new verification code if resetting fails.

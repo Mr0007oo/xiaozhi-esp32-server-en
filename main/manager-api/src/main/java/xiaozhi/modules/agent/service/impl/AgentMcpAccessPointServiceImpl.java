@@ -28,28 +28,28 @@ import xiaozhi.modules.sys.utils.WebSocketClientManager;
 @Service
 @Slf4j
 public class AgentMcpAccessPointServiceImpl implements AgentMcpAccessPointService {
-    // tools/list 分页上限：接入点持续返回 nextCursor 时防止死循环
+    // Maximum pages for tools/list to prevent an infinite loop if the endpoint keeps returning nextCursor
     private static final int MAX_TOOLS_LIST_PAGES = 50;
 
     private SysParamsService sysParamsService;
 
     @Override
     public String getAgentMcpAccessAddress(String id) {
-        // 获取到mcp的地址
+        // Get the MCP address
         String url = sysParamsService.getValue(Constant.SERVER_MCP_ENDPOINT, true);
         if (StringUtils.isBlank(url) || "null".equals(url)) {
             return null;
         }
         URI uri = getURI(url);
-        // 获取智能体mcp的url前缀
+        // Get the agent MCP URL prefix
         String agentMcpUrl = getAgentMcpUrl(uri);
-        // 获取密钥
+        // Get the secret
         String key = getSecretKey(uri);
-        // 获取加密的token
+        // Get the encrypted token
         String encryptToken = encryptToken(id, key);
-        // 对token进行URL编码
+        // URL-encode the token
         String encodedToken = URLEncoder.encode(encryptToken, StandardCharsets.UTF_8);
-        // 返回智能体Mcp路径的格式
+        // Return the agent MCP path
         agentMcpUrl = "%s/mcp/?token=%s".formatted(agentMcpUrl, encodedToken);
         return agentMcpUrl;
     }
@@ -61,11 +61,11 @@ public class AgentMcpAccessPointServiceImpl implements AgentMcpAccessPointServic
             return List.of();
         }
 
-        // 将 /mcp 替换为 /call
+        // Replace /mcp with /call
         wsUrl = wsUrl.replace("/mcp/", "/call/");
 
         try {
-            // 创建 WebSocket 连接，增加超时时间到15秒
+            // Create a WebSocket connection with a 15-second timeout
             try (WebSocketClientManager client = WebSocketClientManager.build(
                     new WebSocketClientManager.Builder()
                             .uri(wsUrl)
@@ -73,68 +73,68 @@ public class AgentMcpAccessPointServiceImpl implements AgentMcpAccessPointServic
                             .connectTimeout(8, TimeUnit.SECONDS)
                             .maxSessionDuration(10, TimeUnit.SECONDS))) {
 
-                // 步骤1: 发送初始化消息并等待响应
-                log.info("发送MCP初始化消息，智能体ID: {}", id);
+                // Step 1: Send the initialization message and wait for a response
+                log.info("Sending MCP initialization message for agent ID: {}", id);
                 client.sendText(XiaoZhiMcpJsonRpcJson.getInitializeJson());
 
-                // 等待初始化响应 (id=1) - 移除固定延迟，改为响应驱动
+                // Wait for the initialization response (id=1); use response-driven handling instead of a fixed delay
                 List<String> initResponses = client.listenerWithoutClose(response -> {
                     try {
                         Map<String, Object> jsonMap = JsonUtils.parseMap(response);
                         if (jsonMap != null && Integer.valueOf(1).equals(jsonMap.get("id"))) {
-                            // 检查是否有result字段，表示初始化成功
+                            // Check for the result field, which indicates successful initialization
                             return jsonMap.containsKey("result") && !jsonMap.containsKey("error");
                         }
                         return false;
                     } catch (Exception e) {
-                        log.warn("解析初始化响应失败: {}", response, e);
+                        log.warn("Failed to parse initialization response: {}", response, e);
                         return false;
                     }
                 });
 
-                // 验证初始化响应
+                // Validate the initialization response
                 boolean initSucceeded = false;
                 for (String response : initResponses) {
                     try {
                         Map<String, Object> jsonMap = JsonUtils.parseMap(response);
                         if (jsonMap != null && Integer.valueOf(1).equals(jsonMap.get("id"))) {
                             if (jsonMap.containsKey("result")) {
-                                log.info("MCP初始化成功，智能体ID: {}", id);
+                                log.info("MCP initialization succeeded for agent ID: {}", id);
                                 initSucceeded = true;
                                 break;
                             } else if (jsonMap.containsKey("error")) {
-                                log.error("MCP初始化失败，智能体ID: {}, 错误: {}", id, jsonMap.get("error"));
+                                log.error("MCP initialization failed for agent ID: {}, error: {}", id, jsonMap.get("error"));
                                 return List.of();
                             }
                         }
                     } catch (Exception e) {
-                        log.warn("处理初始化响应失败: {}", response, e);
+                        log.warn("Failed to handle initialization response: {}", response, e);
                     }
                 }
 
                 if (!initSucceeded) {
-                    log.error("未收到有效的MCP初始化响应，智能体ID: {}", id);
+                    log.error("No valid MCP initialization response received for agent ID: {}", id);
                     return List.of();
                 }
 
-                // 步骤2: 发送初始化完成通知 - 只有在收到initialize响应后才发送
-                log.info("发送MCP初始化完成通知，智能体ID: {}", id);
+                // Step 2: Send the initialization-complete notification only after receiving the initialize response
+                log.info("Sending MCP initialization-complete notification for agent ID: {}", id);
                 client.sendText(XiaoZhiMcpJsonRpcJson.getNotificationsInitializedJson());
 
-                // 步骤3: 分页拉取工具列表，跟随后续nextCursor取完全部分页
+                // Step 3: Fetch tool lists page by page, following nextCursor until all pages are retrieved
                 List<String> allTools = new ArrayList<>();
                 String cursor = null;
                 for (int page = 0; page < MAX_TOOLS_LIST_PAGES; page++) {
-                    log.info("发送MCP工具列表请求，智能体ID: {}, 第{}页, cursor: {}", id, page + 1, cursor);
+                    log.info("Sending MCP tools/list request for agent ID: {}, page {}, cursor: {}", id, page + 1, cursor);
                     client.sendText(XiaoZhiMcpJsonRpcJson.getToolsListJson(cursor));
 
-                    // 等待本页工具列表响应 (id=2)，不关闭连接以便继续翻页
+                    // Wait for this page's tool-list response (id=2); keep the connection open for subsequent pages
                     List<String> toolsResponses = client.listenerWithoutClose(response -> {
                         try {
                             Map<String, Object> jsonMap = JsonUtils.parseMap(response);
                             return jsonMap != null && Integer.valueOf(2).equals(jsonMap.get("id"));
                         } catch (Exception e) {
-                            log.warn("解析工具列表响应失败: {}", response, e);
+                            log.warn("Failed to parse tool-list response: {}", response, e);
                             return false;
                         }
                     });
@@ -144,7 +144,7 @@ public class AgentMcpAccessPointServiceImpl implements AgentMcpAccessPointServic
                         try {
                             Map<String, Object> jsonMap = JsonUtils.parseMap(response);
                             if (jsonMap != null && Integer.valueOf(2).equals(jsonMap.get("id"))) {
-                                // 检查是否有result字段
+                                // Check for the result field
                                 Object resultObj = jsonMap.get("result");
                                 if (resultObj instanceof Map<?, ?>) {
                                     Map<String, Object> resultMap = JsonUtils.toStringObjectMap(resultObj);
@@ -163,12 +163,12 @@ public class AgentMcpAccessPointServiceImpl implements AgentMcpAccessPointServic
                                         nextCursor = value;
                                     }
                                 } else if (jsonMap.containsKey("error")) {
-                                    log.error("获取工具列表失败，智能体ID: {}, 错误: {}", id, jsonMap.get("error"));
+                                    log.error("Failed to get tool list for agent ID: {}, error: {}", id, jsonMap.get("error"));
                                     return List.of();
                                 }
                             }
                         } catch (Exception e) {
-                            log.warn("处理工具列表响应失败: {}", response, e);
+                            log.warn("Failed to handle tool-list response: {}", response, e);
                         }
                     }
 
@@ -178,74 +178,74 @@ public class AgentMcpAccessPointServiceImpl implements AgentMcpAccessPointServic
                     cursor = nextCursor;
                 }
 
-                log.info("成功获取MCP工具列表，智能体ID: {}, 工具数量: {}", id, allTools.size());
+                log.info("Successfully retrieved MCP tool list for agent ID: {}, tool count: {}", id, allTools.size());
                 return allTools.stream().sorted().collect(Collectors.toList());
 
             }
         } catch (Exception e) {
-            log.error("获取智能体 MCP 工具列表失败，智能体ID: {},错误原因：{}", id, e.getMessage());
+            log.error("Failed to get MCP tool list for agent ID {}: {}", id, e.getMessage());
             return List.of();
         }
     }
 
     /**
-     * 获取URI对象
+     * Get the URI object
      * 
-     * @param url 路径
-     * @return URI对象
+     * @param url path
+     * @return URI object
      */
     private static URI getURI(String url) {
         try {
             return new URI(url);
         } catch (URISyntaxException e) {
-            log.error("路径格式不正确路径：{}，\n错误信息:{}", url, e.getMessage());
-            throw new RuntimeException("mcp的地址存在错误，请进入参数管理修改mcp接入点地址");
+            log.error("Invalid path {}:\nError: {}", url, e.getMessage());
+            throw new RuntimeException("The MCP address is invalid. Update the MCP endpoint address in Parameter Management.");
         }
     }
 
     /**
-     * 获取密钥
+     * Get the secret
      *
-     * @param uri mcp地址
-     * @return 密钥
+     * @param uri MCP address
+     * @return secret
      */
     private static String getSecretKey(URI uri) {
-        // 获取参数
+        // Get parameters
         String query = uri.getQuery();
-        // 获取aes加密密钥
+        // Get the AES encryption key
         String str = "key=";
         return query.substring(query.indexOf(str) + str.length());
     }
 
     /**
-     * 获取智能体mcp接入点url
+     * Get the agent MCP endpoint URL
      *
-     * @param uri mcp地址
-     * @return 智能体mcp接入点url
+     * @param uri MCP address
+     * @return agent MCP endpoint URL
      */
     private String getAgentMcpUrl(URI uri) {
-        // 获取协议
+        // Get the protocol
         String wsScheme = (uri.getScheme().equals("https")) ? "wss" : "ws";
-        // 获取主机，端口，路径
+        // Get the host, port, and path
         String path = uri.getSchemeSpecificPart();
-        // 获取到最后一个/前的path
+        // Get the path up to the last slash
         path = path.substring(0, path.lastIndexOf("/"));
         return wsScheme + ":" + path;
     }
 
     /**
-     * 获取对智能体id加密的token
+     * Get a token encrypted from the agent ID
      *
-     * @param agentId 智能体id
-     * @param key     加密密钥
-     * @return 加密后token
+     * @param agentId agent ID
+     * @param key     encryption key
+     * @return encrypted token
      */
     private static String encryptToken(String agentId, String key) {
-        // 使用md5对智能体id进行加密
+        // Encrypt the agent ID using MD5
         String md5 = DigestUtil.md5Hex(agentId);
-        // aes需要加密文本
+        // Text to encrypt with AES
         String json = "{\"agentId\": \"%s\"}".formatted(md5);
-        // 加密后成token值
+        // Generate the token value
         return AESUtils.encrypt(key, json);
     }
 }

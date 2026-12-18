@@ -22,15 +22,15 @@ public class AsyncConfig {
         executor.setMaxPoolSize(4);
         executor.setQueueCapacity(1000);
         executor.setThreadNamePrefix("AsyncThread-");
-        // 设置拒绝策略：由调用线程执行
+        // Run rejected tasks on the calling thread
         executor.setRejectedExecutionHandler(new RejectedExecutionHandler() {
             @Override
             public void rejectedExecution(Runnable r, ThreadPoolExecutor executor) {
                 try {
-                    // 如果线程池已满，则由调用线程执行
+                    // If the thread pool is full, run the task on the calling thread
                     r.run();
                 } catch (Exception e) {
-                    throw new RuntimeException("执行异步任务失败", e);
+                    throw new RuntimeException("Failed to execute asynchronous task", e);
                 }
             }
         });

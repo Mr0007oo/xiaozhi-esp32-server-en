@@ -32,7 +32,7 @@ import xiaozhi.common.service.BaseService;
 import xiaozhi.common.utils.ConvertUtils;
 
 /**
- * 基础服务类，所有Service都要继承
+ * Base service class; all services must extend this class
  * Copyright (c) 人人开源 All rights reserved.
  * Website: https://www.renren.io
  */
@@ -42,20 +42,20 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> implements Bas
     protected Log log = LogFactory.getLog(getClass());
 
     /**
-     * 获取分页对象
+     * Get a paginated query object
      *
-     * @param params            分页查询参数
-     * @param defaultOrderField 默认排序字段
-     * @param isAsc             排序方式
+     * @param params            pagination query parameters
+     * @param defaultOrderField default sort field
+     * @param isAsc             sort direction
      * @see xiaozhi.common.constant.Constant
      *      params.put(Constant.PAGE, "1");
      *      params.put(Constant.LIMIT, "10");
-     *      params.put(Constant.ORDER_FIELD, "field"); // 单个字段
-     *      params.put(Constant.ORDER_FIELD, List.of("field1", "field2")); // 多个字段
+     *      params.put(Constant.ORDER_FIELD, "field"); // Single field
+     *      params.put(Constant.ORDER_FIELD, List.of("field1", "field2")); // Multiple fields
      *      params.put(Constant.ORDER, "asc");
      */
     protected IPage<T> getPage(Map<String, Object> params, String defaultOrderField, boolean isAsc) {
-        // 分页参数
+        // Pagination parameters
         long curPage = 1;
         long limit = 10;
 
@@ -66,26 +66,26 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> implements Bas
             limit = Long.parseLong((String) params.get(Constant.LIMIT));
         }
 
-        // 分页对象
+        // Page object
         Page<T> page = new Page<>(curPage, limit);
 
-        // 分页参数
+        // Pagination parameter
         params.put(Constant.PAGE, page);
 
-        // 排序字段
+        // Sort field
         Object orderField = params.get(Constant.ORDER_FIELD);
         String order = (String) params.get(Constant.ORDER);
 
         List<String> orderFields = new ArrayList<>();
 
-        // 处理排序字段
+        // Process sort fields
         if (orderField instanceof String) {
             orderFields.add((String) orderField);
         } else if (orderField instanceof List<?> fields) {
             fields.forEach(field -> orderFields.add(String.class.cast(field)));
         }
 
-        // 有排序字段则排序
+        // Sort by the specified fields, if any
         if (CollectionUtils.isNotEmpty(orderFields)) {
             if (StringUtils.isNotBlank(order) && Constant.ASC.equalsIgnoreCase(order)) {
                 return page.addOrder(OrderItem.ascs(orderFields.toArray(new String[0])));
@@ -94,7 +94,7 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> implements Bas
             }
         }
 
-        // 没有排序字段，使用默认排序
+        // Use the default sort when no sort field is specified
         if (StringUtils.isNotBlank(defaultOrderField)) {
             if (isAsc) {
                 page.addOrder(OrderItem.asc(defaultOrderField));
@@ -129,13 +129,13 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> implements Bas
 
     /**
      * <p>
-     * 判断数据库操作是否成功
+     * Check whether the database operation succeeded
      * </p>
      * <p>
-     * 注意！！ 该方法为 Integer 判断，不可传入 int 基本类型
+     * Note: This method accepts Integer, not the primitive int type.
      * </p>
      *
-     * @param result 数据库操作返回影响条数
+     * @param result number of rows affected by the database operation
      * @return boolean
      */
     protected static boolean retBool(Integer result) {
@@ -169,7 +169,7 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> implements Bas
     }
 
     /**
-     * 批量插入
+     * Insert a batch
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -179,7 +179,7 @@ public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> implements Bas
     }
 
     /**
-     * 执行批量操作
+     * Execute a batch operation
      */
     @SuppressWarnings("deprecation")
     protected <E> boolean executeBatch(Collection<E> list, int batchSize, BiFunction<SqlSession, E, Integer> operation) {

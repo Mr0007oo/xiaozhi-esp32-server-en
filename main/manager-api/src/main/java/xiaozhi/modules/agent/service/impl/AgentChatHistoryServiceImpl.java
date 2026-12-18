@@ -31,7 +31,7 @@ import xiaozhi.modules.agent.service.AgentChatTitleService;
 import xiaozhi.modules.agent.vo.AgentChatHistoryUserVO;
 
 /**
- * 智能体聊天记录表处理service {@link AgentChatHistoryService} impl
+ * Service implementation for {@link AgentChatHistoryService} agent chat history
  *
  * @author Goody
  * @version 1.0, 2025/4/30
@@ -44,7 +44,7 @@ public class AgentChatHistoryServiceImpl extends CrudRepository<AiAgentChatHisto
 
     private final AgentChatTitleService agentChatTitleService;
 
-    // 分页插件分两次查询总数和会话列表，两次读取必须看到同一批记录。
+    // The pagination plugin queries the total and session list separately; both reads must see the same records.
     @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PageData<AgentChatSessionDTO> getSessionListByAgentId(Map<String, Object> params) {
@@ -52,7 +52,7 @@ public class AgentChatHistoryServiceImpl extends CrudRepository<AiAgentChatHisto
         int page = Integer.parseInt(params.get(Constant.PAGE).toString());
         int limit = Integer.parseInt(params.get(Constant.LIMIT).toString());
 
-        // created_at 由 resultMap 的类型处理器还原为绝对时刻
+        // created_at is restored to an absolute instant by the resultMap type handler
         Page<AgentChatSessionDTO> pageParam = new Page<>(page, limit);
         IPage<AgentChatSessionDTO> result = this.baseMapper.selectSessionPage(pageParam, agentId);
 
@@ -66,16 +66,16 @@ public class AgentChatHistoryServiceImpl extends CrudRepository<AiAgentChatHisto
 
     @Override
     public List<AgentChatHistoryDTO> getChatHistoryBySessionId(String agentId, String sessionId) {
-        // 构建查询条件
+        // Build query conditions
         QueryWrapper<AgentChatHistoryEntity> wrapper = new QueryWrapper<>();
         wrapper.eq("agent_id", agentId)
                 .eq("session_id", sessionId)
                 .orderByAsc("created_at");
 
-        // 查询聊天记录
+        // Query chat history
         List<AgentChatHistoryEntity> historyList = list(wrapper);
 
-        // createdAtTimestamp 取 Date 的绝对时刻，与会话列表同源
+        // Use the absolute instant from Date for createdAtTimestamp, consistent with the session list
         return historyList.stream().map(entity -> {
             AgentChatHistoryDTO record = ConvertUtils.sourceToTarget(entity, AgentChatHistoryDTO.class);
             if (entity.getCreatedAt() != null) {
@@ -102,10 +102,10 @@ public class AgentChatHistoryServiceImpl extends CrudRepository<AiAgentChatHisto
     @Transactional(rollbackFor = Exception.class)
     public void deleteByAgentId(String agentId, Boolean deleteAudio, Boolean deleteText) {
         if (deleteAudio) {
-            // 分批删除音频,避免超时
+            // Delete audio in batches to avoid timeouts
             List<String> audioIds = baseMapper.getAudioIdsByAgentId(agentId);
             if (CollUtil.isNotEmpty(audioIds)) {
-                // 每批删除1000条
+                // Delete 1,000 records per batch
                 List<List<String>> batch = ListUtil.split(audioIds, 1000);
                 batch.forEach(dataList -> {
                     baseMapper.deleteAudioByIds(dataList);
@@ -123,24 +123,24 @@ public class AgentChatHistoryServiceImpl extends CrudRepository<AiAgentChatHisto
 
     @Override
     public List<AgentChatHistoryUserVO> getRecentlyFiftyByAgentId(String agentId) {
-        // 构建查询条件(不添加按照创建时间排序，数据本来就是主键越大创建时间越大
-        // 不添加这样可以减少排序全部数据在分页的全盘扫描消耗)
+        // Build query conditions. Do not sort by creation time: records with larger primary keys are already newer.
+        // Omitting this sort avoids a full scan to sort all records during pagination.
         LambdaQueryWrapper<AgentChatHistoryEntity> wrapper = new LambdaQueryWrapper<>();
         wrapper.select(AgentChatHistoryEntity::getContent, AgentChatHistoryEntity::getAudioId)
                 .eq(AgentChatHistoryEntity::getAgentId, agentId)
                 .eq(AgentChatHistoryEntity::getChatType, AgentChatHistoryType.USER.getValue())
                 .isNotNull(AgentChatHistoryEntity::getAudioId)
-                // 添加此行，确保查询结果按照创建时间降序排列
-                // 使用id的原因：数据形式，id越大的创建时间就越晚，所以使用id的结果和创建时间降序排列结果一样
-                // id作为降序排列的优势，性能高，有主键索引，不用在排序的时候重新进行排除扫描比较
+                // Ensure results are ordered by creation time in descending order.
+                // IDs are used because larger IDs correspond to later creation times, producing the same order.
+                // Sorting by ID is faster because the primary key index avoids a separate full scan for sorting.
                 .orderByDesc(AgentChatHistoryEntity::getId);
 
-        // 构建分页查询，查询前50页数据
+        // Build a paginated query for the first 50 pages
         Page<AgentChatHistoryEntity> pageParam = new Page<>(0, 50);
         IPage<AgentChatHistoryEntity> result = this.baseMapper.selectPage(pageParam, wrapper);
         return result.getRecords().stream().map(item -> {
             AgentChatHistoryUserVO vo = ConvertUtils.sourceToTarget(item, AgentChatHistoryUserVO.class);
-            // 处理 content 字段，确保只返回聊天内容
+            // Process the content field to return only the chat content
             if (vo != null && vo.getContent() != null) {
                 vo.setContent(extractContentFromString(vo.getContent()));
             }
@@ -149,20 +149,19 @@ public class AgentChatHistoryServiceImpl extends CrudRepository<AiAgentChatHisto
     }
 
     /**
-     * 从 content 字段中提取聊天内容
-     * 如果 content 是 JSON 格式（如 {"speaker": "未知说话人", "content": "现在几点了。"}），则提取 content
-     * 字段
-     * 如果 content 是普通字符串，则直接返回
+     * Extract chat content from the content field.
+     * If content is JSON (for example, {"speaker": "Unknown speaker", "content": "What time is it now?"}), extract the content field.
+     * If content is a plain string, return it as is.
      * 
-     * @param content 原始内容
-     * @return 提取的聊天内容
+     * @param content original content
+     * @return extracted chat content
      */
     private String extractContentFromString(String content) {
         if (content == null || content.trim().isEmpty()) {
             return content;
         }
 
-        // 尝试解析为 JSON
+        // Try to parse as JSON
         try {
             Map<String, Object> jsonMap = JsonUtils.parseMap(content);
             if (jsonMap != null && jsonMap.containsKey("content")) {
@@ -170,10 +169,10 @@ public class AgentChatHistoryServiceImpl extends CrudRepository<AiAgentChatHisto
                 return contentObj != null ? contentObj.toString() : content;
             }
         } catch (Exception e) {
-            // 如果不是有效的 JSON，直接返回原内容
+            // If it is not valid JSON, return the original content
         }
 
-        // 如果不是 JSON 格式或没有 content 字段，直接返回原内容
+        // If it is not JSON or has no content field, return the original content
         return content;
     }
 
@@ -201,7 +200,7 @@ public class AgentChatHistoryServiceImpl extends CrudRepository<AiAgentChatHisto
 
     @Override
     public boolean isAudioOwnedByAgent(String audioId, String agentId) {
-        // 查询是否有指定音频id和智能体id的数据，如果有且只有一条说明此数据属性此智能体
+        // Check whether a record exists for the specified audio ID and agent ID; exactly one match means it belongs to this agent.
         Long row = baseMapper.selectCount(new LambdaQueryWrapper<AgentChatHistoryEntity>()
                 .eq(AgentChatHistoryEntity::getAudioId, audioId)
                 .eq(AgentChatHistoryEntity::getAgentId, agentId));

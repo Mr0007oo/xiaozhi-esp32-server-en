@@ -8,37 +8,37 @@ import xiaozhi.modules.sys.dto.PasswordDTO;
 import xiaozhi.modules.sys.dto.SysUserDTO;
 
 /**
- * 用户Token
+ * User token
  * Copyright (c) 人人开源 All rights reserved.
  * Website: https://www.renren.io
  */
 public interface SysUserTokenService extends BaseService<SysUserTokenEntity> {
 
     /**
-     * 生成token
+     * Generate a token
      *
-     * @param userId 用户ID
+     * @param userId user ID
      */
     Result<TokenDTO> createToken(Long userId);
 
     /**
-     * 用旧token换新token，旧token立即失效
+     * Exchange an old token for a new one; the old token expires immediately
      *
-     * @param oldToken 旧token字符串
+     * @param oldToken old token string
      */
     Result<TokenDTO> refreshToken(String oldToken);
 
     SysUserDTO getUserByToken(String token);
 
     /**
-     * 退出
+     * Log out
      *
-     * @param userId 用户ID
+     * @param userId user ID
      */
     void logout(Long userId);
 
     /**
-     * 修改密码
+     * Change the password
      *
      * @param userId
      * @param passwordDTO

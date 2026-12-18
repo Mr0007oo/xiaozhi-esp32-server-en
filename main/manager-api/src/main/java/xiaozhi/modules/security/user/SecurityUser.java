@@ -6,7 +6,7 @@ import org.apache.shiro.subject.Subject;
 import xiaozhi.common.user.UserDetail;
 
 /**
- * Shiro工具类
+ * Shiro utility class
  * Copyright (c) 人人开源 All rights reserved.
  * Website: https://www.renren.io
  */
@@ -21,7 +21,7 @@ public class SecurityUser {
     }
 
     /**
-     * 获取用户信息
+     * Get user information
      */
     public static UserDetail getUser() {
         Subject subject = getSubject();
@@ -42,7 +42,7 @@ public class SecurityUser {
     }
 
     /**
-     * 获取用户ID
+     * Get the user ID
      */
     public static Long getUserId() {
         return getUser().getId();

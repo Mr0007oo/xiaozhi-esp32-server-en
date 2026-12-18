@@ -7,28 +7,28 @@ import lombok.Data;
 import xiaozhi.common.exception.ErrorCode;
 
 /**
- * 响应数据
+ * Response data
  * Copyright (c) 人人开源 All rights reserved.
  * Website: https://www.renren.io
  */
 @Data
-@Schema(description = "响应")
+@Schema(description = "Response")
 public class Result<T> implements Serializable {
 
     /**
-     * 编码：0表示成功，其他值表示失败
+     * Status code: 0 indicates success; any other value indicates failure
      */
-    @Schema(description = "编码：0表示成功，其他值表示失败")
+    @Schema(description = "Status code: 0 indicates success; any other value indicates failure")
     private int code = 0;
     /**
-     * 消息内容
+     * Message
      */
-    @Schema(description = "消息内容")
+    @Schema(description = "Message")
     private String msg = "success";
     /**
-     * 响应数据
+     * Response data
      */
-    @Schema(description = "响应数据")
+    @Schema(description = "Response data")
     private T data;
 
     public Result<T> ok(T data) {

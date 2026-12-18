@@ -1,19 +1,19 @@
 ---
-name: 代码优化建议（Code Improvement）
-about: 提出对现有代码的优化或改进建议
-title: "[Improvement] 简短描述改进内容"
+name: Code Improvement Suggestion
+about: Suggest optimizations or improvements to existing code
+title: "[Improvement] Briefly describe the improvement"
 labels: refactor
 assignees: ''
 ---
 
-## 💡 改进描述
-<!-- 描述需要改进的代码部分以及存在的问题 -->
+## 💡 Improvement description
+<!-- Describe the code that could be improved and the issues it has. -->
 
-## 🌟 改进建议
-<!-- 提出具体的改进方案或思路 -->
+## 🌟 Suggested improvements
+<!-- Suggest a specific solution or approach. -->
 
-## 🛠️ 相关代码
-<!-- 如果可能，提供相关代码片段或链接 -->
+## 🛠️ Related code
+<!-- If possible, provide relevant code snippets or links. -->
 
-## 📋 其他信息
-<!-- 在此添加任何其他相关信息 -->
+## 📋 Additional information
+<!-- Add any other relevant information here. -->

@@ -182,7 +182,7 @@ async function sendSmsVerification() {
   }
   catch (error: any) {
     // Handle verification code errors - parse the error code from error.message.
-    if (error.message.includes('请求错误[10067]')) {
+    if (error.message.includes('Request error[10067]')) {
       toast.warning(t('login.captchaError'))
     }
     // Fetch a new graphic verification code if sending fails.
@@ -285,11 +285,11 @@ async function handleRegister() {
   }
   catch (error: any) {
     // Handle verification code errors - parse the error code from error.message.
-    if (error.message.includes('请求错误[10067]')) {
+    if (error.message.includes('Request error[10067]')) {
       toast.warning(t('login.captchaError'))
     }
     // Handle the error for an already-registered phone number.
-    else if (error.message.includes('请求错误[10070]')) {
+    else if (error.message.includes('Request error[10070]')) {
       toast.warning(t('message.phoneRegistered'))
     }
     // Fetch a new verification code after registration fails.

@@ -131,7 +131,7 @@ const alovaInstance = createAlova({
         // Clear the token and redirect to the login page
         uni.removeStorageSync('token')
         uni.reLaunch({ url: '/pages/login/index' })
-        throw new Error(`请求错误[${code}]：${msg}`)
+        throw new Error(`Request error[${code}]: ${msg}`)
       }
 
       if (config.meta?.isExposeError) {
@@ -141,7 +141,7 @@ const alovaInstance = createAlova({
       if (config.meta?.toast !== false) {
         toast.warning(msg)
       }
-      throw new Error(`请求错误[${code}]：${msg}`)
+      throw new Error(`Request error[${code}]: ${msg}`)
     }
     // Handle successful responses and return the business data
     return data

@@ -6,27 +6,27 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 /**
- * 智能体聊天记录DTO
+ * Agent chat history DTO
  */
 @Data
-@Schema(description = "智能体聊天记录")
+@Schema(description = "Agent chat history")
 public class AgentChatHistoryDTO {
-    @Schema(description = "创建时间（毫秒时间戳，供前端按本地时区显示）")
+    @Schema(description = "Creation time (millisecond timestamp, displayed in the frontend's local time zone)")
     private Long createdAtTimestamp;
 
-    @Schema(description = "创建时间（兼容字段，旧客户端使用）")
+    @Schema(description = "Creation time (compatibility field for older clients)")
     @Deprecated
     private Date createdAt;
 
-    @Schema(description = "消息类型: 1-用户, 2-智能体")
+    @Schema(description = "Message type: 1-user, 2-agent")
     private Byte chatType;
 
-    @Schema(description = "聊天内容")
+    @Schema(description = "Message content")
     private String content;
 
-    @Schema(description = "音频ID")
+    @Schema(description = "Audio ID")
     private String audioId;
 
-    @Schema(description = "MAC地址")
+    @Schema(description = "MAC address")
     private String macAddress;
 }

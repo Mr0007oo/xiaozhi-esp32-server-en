@@ -17,7 +17,7 @@ import xiaozhi.common.service.CrudService;
 import xiaozhi.common.utils.ConvertUtils;
 
 /**
- * CRUD基础服务类
+ * Base CRUD service
  * Copyright (c) 人人开源 All rights reserved.
  * Website: https://www.renren.io
  */
@@ -59,7 +59,7 @@ public abstract class CrudServiceImpl<M extends BaseMapper<T>, T, D> extends Bas
         T entity = ConvertUtils.sourceToTarget(dto, currentModelClass());
         insert(entity);
 
-        // copy主键值到dto
+        // Copy the primary key to the DTO
         BeanUtils.copyProperties(entity, dto);
     }
 
