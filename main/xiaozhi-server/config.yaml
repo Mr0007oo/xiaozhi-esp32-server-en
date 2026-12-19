@@ -117,7 +117,7 @@ wakeup_words:
   - "小滨小滨"
   - "小冰小冰"
 # MCP endpoint address, in the format: ws://MCP-endpoint-IP-or-domain:port/mcp/?token=your-token
-# Detailed guide: https://github.com/xinnan-tech/xiaozhi-esp32-server/blob/main/docs/mcp-endpoint-integration.md
+# Detailed guide: https://github.com/Mr0007oo/xiaozhi-esp32-server-en/blob/main/docs/mcp-endpoint-integration.md
 mcp_endpoint: your MCP endpoint websocket address
 # After voiceprint identification, whether to attach the speaker identity to params._meta in MCP endpoint tools/call.
 # true: Add speakerId and speakerName. If no speaker is identified, nothing is attached and the request remains unchanged.
@@ -913,7 +913,7 @@ TTS:
     output_dir: tmp/
     # language: "Chinese"  # Set the output language, e.g. Chinese, English, Japanese, or Korean, according to the selected voice's supported languages; defaults to Chinese if omitted
   FishSpeech:
-    # See the guide: https://github.com/xinnan-tech/xiaozhi-esp32-server/blob/main/docs/fish-speech-integration.md
+    # See the guide: https://github.com/Mr0007oo/xiaozhi-esp32-server-en/blob/main/docs/fish-speech-integration.md
     type: fishspeech
     output_dir: tmp/
     response_format: wav

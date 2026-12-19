@@ -1,5 +1,5 @@
 # Production image containing only the application code
-FROM ghcr.io/xinnan-tech/xiaozhi-esp32-server:server-base
+FROM ghcr.io/mr0007oo/xiaozhi-esp32-server-en:server-base
 
 COPY main/xiaozhi-server .
 

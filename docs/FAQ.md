@@ -63,7 +63,7 @@ VAD:
 2. [Full-module deployment](./Deployment_all.md)<br/>
 3. [Deploy the MQTT gateway to enable MQTT+UDP](./mqtt-gateway-integration.md)<br/>
 4. [Automatically pull the latest code, build, and start the project](./dev-ops-integration.md)<br/>
-5. [Integrate with Nginx](https://github.com/xinnan-tech/xiaozhi-esp32-server/issues/791)<br/>
+5. [Integrate with Nginx](https://github.com/Mr0007oo/xiaozhi-esp32-server-en/issues/791)<br/>
 6. [Build a custom Docker image after modifying the code](./docker-build.md)<br/>
 
 ### 8. Firmware Build Guides
@@ -104,4 +104,4 @@ VAD:
 
 ### 13. More Questions? Send Us Feedback 💬
 
-You can submit your questions as [issues](https://github.com/xinnan-tech/xiaozhi-esp32-server/issues).
+You can submit your questions as [issues](https://github.com/Mr0007oo/xiaozhi-esp32-server-en/issues).

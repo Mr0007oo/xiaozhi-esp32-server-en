@@ -100,7 +100,7 @@ Copy the important keys individually rather than replacing the entire file. The 
 ```
 docker stop xiaozhi-esp32-server
 docker rm xiaozhi-esp32-server
-docker rmi ghcr.nju.edu.cn/xinnan-tech/xiaozhi-esp32-server:server_latest
+docker rmi ghcr.io/mr0007oo/xiaozhi-esp32-server-en:server_latest
 ```
 
 4.3. Deploy again using Docker.
@@ -144,7 +144,7 @@ Do not run all of the commands at once and assume they succeeded. Run them one a
 
 First download the project source code. You can use the `git clone` command if you are familiar with it.
 
-Alternatively, open this address in a browser: `https://github.com/xinnan-tech/xiaozhi-esp32-server.git`.
+Alternatively, open this address in a browser: `https://github.com/Mr0007oo/xiaozhi-esp32-server-en.git`.
 
 Find the green `Code` button on the page and click it. Then click `Download ZIP`.
 
@@ -265,7 +265,7 @@ Here are some frequently asked questions:
 ## Deployment Guides
 1. [Automatically pull the latest code, build, and start the project](./dev-ops-integration.md)<br/>
 2. [Deploy the MQTT gateway to enable MQTT+UDP](./mqtt-gateway-integration.md)<br/>
-3. [Integrate with Nginx](https://github.com/xinnan-tech/xiaozhi-esp32-server/issues/791)<br/>
+3. [Integrate with Nginx](https://github.com/Mr0007oo/xiaozhi-esp32-server-en/issues/791)<br/>
 ## Extension Guides
 1. [Enable phone number registration in the control panel](./ali-sms-integration.md)<br/>
 2. [Integrate Home Assistant for smart home control](./homeassistant-integration.md)<br/>

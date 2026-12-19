@@ -4,6 +4,18 @@
 # Option 1: Run All Modules with Docker
 Starting with version `0.8.2`, the Docker image released for this project supports only `x86` architecture. To deploy on an `arm64` CPU, follow [this guide](docker-build.md) to build an `arm64` image locally.
 
+## Quick start with the repository Compose file
+
+The repository root [`docker-compose.yml`](../docker-compose.yml) runs the server, control panel/API, MySQL, and Redis. To use it:
+
+1. Copy `.env.example` to `.env` and set a unique `MYSQL_ROOT_PASSWORD`.
+2. Create `data` and `models/SenseVoiceSmall` directories beside the Compose file. Download the SenseVoiceSmall `model.pt` into `models/SenseVoiceSmall` if using local speech recognition.
+3. Copy `main/xiaozhi-server/config_from_api.yaml` to `data/.config.yaml` and configure `manager-api.url` to `http://web:8002/xiaozhi`.
+4. Start the stack with `docker compose up -d`, then register the first user in the control panel.
+5. In Parameter Management, copy the `server.secret` value into `manager-api.secret` in `data/.config.yaml`, then restart the server with `docker compose restart server`.
+
+The control panel is available at `http://localhost:8002`; the device WebSocket and HTTP services use ports 8000 and 8003. The web/API container connects to MySQL and Redis over the internal Compose network; neither database is published to the host.
+
 ## 1. Install Docker
 
 If Docker is not installed on your computer, follow this [Docker installation guide](https://www.runoob.com/docker/ubuntu-docker-install.html).
@@ -20,7 +32,7 @@ For a simpler deployment, see the [video tutorial](https://www.bilibili.com/vide
 
 Connect to the server using SSH and run the following script as root:
 ```bash
-sudo bash -c "$(wget -qO- https://ghfast.top/https://raw.githubusercontent.com/xinnan-tech/xiaozhi-esp32-server/main/docker-setup.sh)"
+sudo bash -c "$(wget -qO- https://ghfast.top/https://raw.githubusercontent.com/Mr0007oo/xiaozhi-esp32-server-en/main/docker-setup.sh)"
 ```
 
 The script automatically:
@@ -70,7 +82,7 @@ Open [this link](../main/xiaozhi-server/docker-compose_all.yml) in a browser.
 
 On the right side of the page, find the `RAW` button and the download icon beside it. Click the download icon to download `docker-compose_all.yml` into your `xiaozhi-server` directory.
 
-Alternatively, run `wget https://raw.githubusercontent.com/xinnan-tech/xiaozhi-esp32-server/refs/heads/main/main/xiaozhi-server/docker-compose_all.yml` to download it.
+Alternatively, run `wget https://raw.githubusercontent.com/Mr0007oo/xiaozhi-esp32-server-en/refs/heads/main/main/xiaozhi-server/docker-compose_all.yml` to download it.
 
 After downloading it, return to this guide and continue.
 
@@ -80,7 +92,7 @@ Open [this link](../main/xiaozhi-server/config_from_api.yaml) in a browser.
 
 On the right side of the page, find the `RAW` button and the download icon beside it. Click the download icon to download `config_from_api.yaml` into the `data` directory under `xiaozhi-server`, then rename the file to `.config.yaml`.
 
-Alternatively, run `wget https://raw.githubusercontent.com/xinnan-tech/xiaozhi-esp32-server/refs/heads/main/main/xiaozhi-server/config_from_api.yaml` to download and save it.
+Alternatively, run `wget https://raw.githubusercontent.com/Mr0007oo/xiaozhi-esp32-server-en/refs/heads/main/main/xiaozhi-server/config_from_api.yaml` to download and save it.
 
 After downloading the configuration file, verify that the contents of `xiaozhi-server` look like this:
 
@@ -118,8 +130,8 @@ docker rm xiaozhi-esp32-server-db
 docker stop xiaozhi-esp32-server-redis
 docker rm xiaozhi-esp32-server-redis
 
-docker rmi ghcr.nju.edu.cn/xinnan-tech/xiaozhi-esp32-server:server_latest
-docker rmi ghcr.nju.edu.cn/xinnan-tech/xiaozhi-esp32-server:web_latest
+docker rmi ghcr.io/mr0007oo/xiaozhi-esp32-server-en:server_latest
+docker rmi ghcr.io/mr0007oo/xiaozhi-esp32-server-en:web_latest
 ```
 
 <a id="4-run-the-program"></a>
@@ -362,7 +374,7 @@ Do not run all of the commands at once and assume they succeeded. Run them one a
 
 First download the project source code. You can use the `git clone` command if you are familiar with it.
 
-Alternatively, open this address in a browser: `https://github.com/xinnan-tech/xiaozhi-esp32-server.git`.
+Alternatively, open this address in a browser: `https://github.com/Mr0007oo/xiaozhi-esp32-server-en.git`.
 
 Find the green `Code` button on the page and click it. Then click `Download ZIP`.
 
@@ -466,7 +478,7 @@ Here are some frequently asked questions:
 ## Deployment Guides
 1. [Automatically pull the latest code, build, and start the project](./dev-ops-integration.md)<br/>
 2. [Deploy the MQTT gateway to enable MQTT+UDP](./mqtt-gateway-integration.md)<br/>
-3. [Integrate with Nginx](https://github.com/xinnan-tech/xiaozhi-esp32-server/issues/791)<br/>
+3. [Integrate with Nginx](https://github.com/Mr0007oo/xiaozhi-esp32-server-en/issues/791)<br/>
 ## Extension Guides
 1. [Enable phone number registration in the control panel](./ali-sms-integration.md)<br/>
 2. [Integrate Home Assistant for smart home control](./homeassistant-integration.md)<br/>

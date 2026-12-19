@@ -177,7 +177,7 @@ Open the `data` directory and find `.mcp_server_settings.json`.
 
 If `.mcp_server_settings.json` is missing from `data`:
 - Copy `mcp_server_settings.json` from the root of the `xiaozhi-server` directory into `data` and rename it to `.mcp_server_settings.json`.
-- Or [download this file](https://github.com/xinnan-tech/xiaozhi-esp32-server/blob/main/main/xiaozhi-server/mcp_server_settings.json) into `data` and rename it to `.mcp_server_settings.json`.
+- Or [download this file](https://github.com/Mr0007oo/xiaozhi-esp32-server-en/blob/main/main/xiaozhi-server/mcp_server_settings.json) into `data` and rename it to `.mcp_server_settings.json`.
 
 
 Edit this entry under `"mcpServers"`:

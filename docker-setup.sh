@@ -160,8 +160,8 @@ if check_installed; then
         
         # Remove the specified images, if they exist
         images=(
-            "ghcr.nju.edu.cn/xinnan-tech/xiaozhi-esp32-server:server_latest"
-            "ghcr.nju.edu.cn/xinnan-tech/xiaozhi-esp32-server:web_latest"
+            "ghcr.io/mr0007oo/xiaozhi-esp32-server-en:server_latest"
+            "ghcr.io/mr0007oo/xiaozhi-esp32-server-en:web_latest"
         )
         
         for image in "${images[@]}"; do
@@ -183,8 +183,8 @@ if check_installed; then
         fi
         
         # Download the latest configuration files
-        check_and_download "/opt/xiaozhi-server/docker-compose_all.yml" "https://ghfast.top/https://raw.githubusercontent.com/xinnan-tech/xiaozhi-esp32-server/refs/heads/main/main/xiaozhi-server/docker-compose_all.yml"
-        check_and_download "/opt/xiaozhi-server/data/.config.yaml" "https://ghfast.top/https://raw.githubusercontent.com/xinnan-tech/xiaozhi-esp32-server/refs/heads/main/main/xiaozhi-server/config_from_api.yaml"
+        check_and_download "/opt/xiaozhi-server/docker-compose_all.yml" "https://ghfast.top/https://raw.githubusercontent.com/Mr0007oo/xiaozhi-esp32-server-en/refs/heads/main/main/xiaozhi-server/docker-compose_all.yml"
+        check_and_download "/opt/xiaozhi-server/data/.config.yaml" "https://ghfast.top/https://raw.githubusercontent.com/Mr0007oo/xiaozhi-esp32-server-en/refs/heads/main/main/xiaozhi-server/config_from_api.yaml"
         
         # Start the Docker services
         echo "Starting the latest version..."
@@ -341,8 +341,8 @@ fi
 
 # Download the files only if an upgrade has not already completed
 if [ -z "$UPGRADE_COMPLETED" ]; then
-    check_and_download "/opt/xiaozhi-server/docker-compose_all.yml" "https://ghfast.top/https://raw.githubusercontent.com/xinnan-tech/xiaozhi-esp32-server/refs/heads/main/main/xiaozhi-server/docker-compose_all.yml"
-    check_and_download "/opt/xiaozhi-server/data/.config.yaml" "https://ghfast.top/https://raw.githubusercontent.com/xinnan-tech/xiaozhi-esp32-server/refs/heads/main/main/xiaozhi-server/config_from_api.yaml"
+    check_and_download "/opt/xiaozhi-server/docker-compose_all.yml" "https://ghfast.top/https://raw.githubusercontent.com/Mr0007oo/xiaozhi-esp32-server-en/refs/heads/main/main/xiaozhi-server/docker-compose_all.yml"
+    check_and_download "/opt/xiaozhi-server/data/.config.yaml" "https://ghfast.top/https://raw.githubusercontent.com/Mr0007oo/xiaozhi-esp32-server-en/refs/heads/main/main/xiaozhi-server/config_from_api.yaml"
 fi
 
 # Start the Docker services

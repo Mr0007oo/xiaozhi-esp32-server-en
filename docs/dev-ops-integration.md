@@ -31,7 +31,7 @@ First, run the following command to download the source code. It works on comput
 
 ```
 cd /home/system/xiaozhi
-git clone https://ghproxy.net/https://github.com/xinnan-tech/xiaozhi-esp32-server.git
+git clone https://ghproxy.net/https://github.com/Mr0007oo/xiaozhi-esp32-server-en.git
 ```
 
 After running the command, a `xiaozhi-esp32-server` directory containing the project source will appear in your project directory.
@@ -171,7 +171,7 @@ tail -f /home/system/xiaozhi/xiaozhi-esp32-server/main/xiaozhi-server/tmp/server
 ```
 
 # Notes
-The test platform `https://2662r3426b.vicp.fun` uses Nginx as a reverse proxy. See [this issue](https://github.com/xinnan-tech/xiaozhi-esp32-server/issues/791) for the `nginx.conf` configuration.
+The test platform `https://2662r3426b.vicp.fun` uses Nginx as a reverse proxy. See [this issue](https://github.com/Mr0007oo/xiaozhi-esp32-server-en/issues/791) for the `nginx.conf` configuration.
 
 ## FAQ
 
