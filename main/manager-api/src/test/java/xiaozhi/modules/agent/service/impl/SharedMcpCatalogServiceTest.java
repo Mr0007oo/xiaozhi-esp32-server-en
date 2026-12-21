@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import xiaozhi.common.constant.Constant;
+import xiaozhi.common.exception.ErrorCode;
+import xiaozhi.common.utils.MessageUtils;
 import xiaozhi.common.exception.RenException;
 import xiaozhi.modules.agent.controller.AgentMcpAccessPointController;
 import xiaozhi.modules.agent.service.AgentService;
@@ -45,8 +47,18 @@ class SharedMcpCatalogServiceTest {
     @Test
     void unauthorizedRoleCannotProbeAConfiguredService() {
         var catalog = mock(SharedMcpCatalogService.class);
-        var controller = new AgentMcpAccessPointController(null, mock(AgentService.class), catalog);
-        assertNotEquals(0, controller.getSharedMcpCatalog("not-my-agent", "huiyu").getCode());
+        var agentService = mock(AgentService.class);
+        when(agentService.checkAgentPermission("not-my-agent", null)).thenReturn(false);
+        var controller = new AgentMcpAccessPointController(null, agentService, catalog);
+
+        try (MockedStatic<MessageUtils> messages = mockStatic(MessageUtils.class)) {
+            messages.when(() -> MessageUtils.getMessage(ErrorCode.MCP_ACCESS_POINT_TOOLS_LIST_NO_PERMISSION))
+                    .thenReturn("You do not have permission to view this agent's MCP tool list");
+            var result = controller.getSharedMcpCatalog("not-my-agent", "huiyu");
+            assertNotEquals(0, result.getCode());
+            assertEquals("You do not have permission to view this agent's MCP tool list", result.getMsg());
+        }
+        verify(agentService).checkAgentPermission("not-my-agent", null);
         verifyNoInteractions(catalog);
     }
 }

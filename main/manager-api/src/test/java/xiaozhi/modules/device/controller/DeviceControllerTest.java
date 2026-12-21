@@ -114,7 +114,7 @@ class DeviceControllerTest {
 
         Result<Void> result = controller.updateAlias(dto);
 
-        assertEquals("无权限操作该设备", result.getMsg());
+        assertEquals("You do not have permission to operate this device", result.getMsg());
         verify(addressBookService, never()).saveOrUpdate(OTHER_MAC, MAC, "office", null);
     }
 
@@ -133,7 +133,7 @@ class DeviceControllerTest {
 
         Result<Void> result = controller.updatePermission(dto);
 
-        assertEquals("无权限操作该设备", result.getMsg());
+        assertEquals("You do not have permission to operate this device", result.getMsg());
         verify(addressBookService, never()).saveOrUpdate(OTHER_MAC, MAC, null, true);
     }
 

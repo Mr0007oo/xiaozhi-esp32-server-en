@@ -85,7 +85,7 @@ class DeviceAddressBookServiceImplTest {
         verify(addressBookDao).insertAddressBook(entityCaptor.capture());
         DeviceAddressBookEntity entity = entityCaptor.getValue();
         assertNotNull(entity.getAlias());
-        assertEquals("尾号为66的设备", entity.getAlias());
+        assertEquals("Device ending in 66", entity.getAlias());
         assertTrue(entity.getHasPermission());
         verify(deviceService, never()).getOwnedDeviceByMacAddress(anyString());
     }
@@ -110,7 +110,7 @@ class DeviceAddressBookServiceImplTest {
 
         ArgumentCaptor<DeviceAddressBookEntity> entityCaptor = ArgumentCaptor.forClass(DeviceAddressBookEntity.class);
         verify(addressBookDao).insertAddressBook(entityCaptor.capture());
-        assertEquals("尾号为66的设备", entityCaptor.getValue().getAlias(),
+        assertEquals("Device ending in 66", entityCaptor.getValue().getAlias(),
                 "A registered but unnamed device gets an empty name; cache refresh skips it, so the device can never be called");
         verify(deviceService, never()).getDeviceByMacAddress(anyString());
         verify(deviceService, never()).getOwnedDeviceByMacAddress(anyString());
@@ -136,7 +136,7 @@ class DeviceAddressBookServiceImplTest {
 
         ArgumentCaptor<DeviceAddressBookEntity> entityCaptor = ArgumentCaptor.forClass(DeviceAddressBookEntity.class);
         verify(addressBookDao).insertAddressBook(entityCaptor.capture());
-        assertEquals("尾号为66的设备", entityCaptor.getValue().getAlias(),
+        assertEquals("Device ending in 66", entityCaptor.getValue().getAlias(),
                 "The name assigned to the device in the control console is copied into the caller address book");
         verify(deviceService, never()).getDeviceByMacAddress(anyString());
         verify(deviceService, never()).getOwnedDeviceByMacAddress(anyString());
@@ -184,7 +184,7 @@ class DeviceAddressBookServiceImplTest {
 
         ArgumentCaptor<DeviceAddressBookEntity> entityCaptor = ArgumentCaptor.forClass(DeviceAddressBookEntity.class);
         verify(addressBookDao).insertAddressBook(entityCaptor.capture());
-        assertEquals("尾号为55的设备", entityCaptor.getValue().getAlias(),
+        assertEquals("Device ending in 55", entityCaptor.getValue().getAlias(),
                 "The owner's device also has no name in the device table; an empty name makes cache refresh skip it");
     }
 
@@ -276,7 +276,7 @@ class DeviceAddressBookServiceImplTest {
 
         ArgumentCaptor<DeviceAddressBookEntity> entityCaptor = ArgumentCaptor.forClass(DeviceAddressBookEntity.class);
         verify(addressBookDao).insertAddressBook(entityCaptor.capture());
-        assertEquals("尾号为66的设备", entityCaptor.getValue().getAlias());
+        assertEquals("Device ending in 66", entityCaptor.getValue().getAlias());
     }
 
     @Test
@@ -291,7 +291,7 @@ class DeviceAddressBookServiceImplTest {
 
         Map<String, String> book = cachedBook(service, redisUtils).get(MAC);
         assertNotNull(book, "The entire record is skipped for an empty alias, so this device can no longer be called");
-        assertEquals(OTHER_MAC + "|1", book.get("尾号为66的设备"));
+        assertEquals(OTHER_MAC + "|1", book.get("Device ending in 66"));
     }
 
     @Test
@@ -478,7 +478,7 @@ class DeviceAddressBookServiceImplTest {
 
         List<DeviceAddressBookEntity> rows = service.getAddressBookList(MAC);
 
-        assertEquals("尾号为66的设备", rows.get(0).getAlias(),
+        assertEquals("Device ending in 66", rows.get(0).getAlias(),
                 "Returning an empty alias as-is makes the UI fall back to the device name, but calling that name cannot find the alias");
     }
 
@@ -502,7 +502,7 @@ class DeviceAddressBookServiceImplTest {
 
         ArgumentCaptor<DeviceAddressBookEntity> entityCaptor = ArgumentCaptor.forClass(DeviceAddressBookEntity.class);
         verify(addressBookDao).insertAddressBook(entityCaptor.capture());
-        assertEquals("尾号为ab的设备", entityCaptor.getValue().getAlias(),
+        assertEquals("Device ending in ab", entityCaptor.getValue().getAlias(),
                 "MAC addresses are case-insensitive; the final two characters must also be lowercased or API and call names will differ");
     }
 
@@ -578,7 +578,7 @@ class DeviceAddressBookServiceImplTest {
 
         assertEquals("success", result.get("status"));
         assertEquals("http://127.0.0.1:1883/api/call/request", sentUrl.get());
-        assertTrue(sentBody.get().contains("尾号为55的设备"),
+        assertTrue(sentBody.get().contains("Device ending in 55"),
                 "Fall back to the final-digits name when the caller is unregistered and unnamed: " + sentBody.get());
     }
 }
