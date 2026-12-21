@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# -*- coding: UTF-8 -*-
+#-*- coding: UTF-8 -*-
 """
 @time: 2026/01/08
 @file: powermem.py
@@ -42,7 +42,7 @@ class MemoryProvider(MemoryProviderBase):
         self.use_powermem = False
         self.memory_client = None
         self.enable_user_profile = False
-        self.last_profile_content = ""  # Cache for user profile from UserMemory
+        self.last_profile_content = ""  #Cache for user profile from UserMemory
         try:
             self.enable_user_profile = str(config.get("enable_user_profile", False)).lower() == 'true'
             # Get configuration parameters
@@ -52,8 +52,8 @@ class MemoryProvider(MemoryProviderBase):
 
             # Build powermem configuration dict
             # PowerMem supports two config styles:
-            # 1. powermem style: database, llm, embedding
-            # 2. mem0 style: vector_store, llm, embedder
+            #1. powermem style: database, llm, embedding
+            #2. mem0 style: vector_store, llm, embedder
             powermem_config = {}
 
             # Configure vector store / database
@@ -77,8 +77,8 @@ class MemoryProvider(MemoryProviderBase):
                 if config.get("llm_model"):
                     llm_config["model"] = config["llm_model"]
                 # Handle base_url based on provider type
-                # - qwen provider uses dashscope_base_url
-                # - openai provider uses openai_base_url
+                #- qwen provider uses dashscope_base_url
+                #- openai provider uses openai_base_url
                 if llm_provider == "qwen":
                     base_url = config.get("dashscope_base_url") or config.get("llm_base_url")
                     if base_url:
@@ -103,8 +103,8 @@ class MemoryProvider(MemoryProviderBase):
                 if config.get("embedding_model"):
                     embedder_config["model"] = config["embedding_model"]
                 # Handle base_url based on provider type
-                # - qwen provider uses dashscope_base_url
-                # - openai provider uses openai_base_url
+                #- qwen provider uses dashscope_base_url
+                #- openai provider uses openai_base_url
                 # Priority: embedding_xxx_base_url > embedding_base_url > xxx_base_url
                 if embedding_provider == "qwen":
                     base_url = config.get("embedding_dashscope_base_url") or config.get("embedding_base_url")

@@ -100,7 +100,7 @@ class MemoryProvider(MemoryProviderBase):
                 if timestamp:
                     try:
                         # Parse and reformat the timestamp
-                        dt = timestamp.split(".")[0]  # Remove milliseconds
+                        dt = timestamp.split(".")[0]  #Remove milliseconds
                         formatted_time = dt.replace("T", " ")
                     except:
                         formatted_time = timestamp

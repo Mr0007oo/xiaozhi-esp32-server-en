@@ -29,7 +29,7 @@ import xiaozhi.modules.device.service.DeviceService;
 import xiaozhi.modules.security.user.SecurityUser;
 import xiaozhi.modules.sys.service.SysParamsService;
 
-@DisplayName("设备更新接口回归测试")
+@DisplayName("Device update API regression test")
 class DeviceControllerTest {
 
     private static final String DEVICE_ID = "device-id";
@@ -38,7 +38,7 @@ class DeviceControllerTest {
     private static final long USER_ID = 1L;
 
     @Test
-    @DisplayName("数据库未更新时不误报自动升级状态修改成功")
+    @DisplayName("Do not report successful auto-update changes when the database was not updated")
     void updateFailureIsReturnedToCaller() {
         DeviceService deviceService = mock(DeviceService.class);
         DeviceEntity entity = ownedDevice();
@@ -64,7 +64,7 @@ class DeviceControllerTest {
     }
 
     @Test
-    @DisplayName("读取他人设备通讯录时一律按设备不存在处理")
+    @DisplayName("Always treat another user's device address book as a nonexistent device")
     void addressBookOfDeviceOwnedByAnotherUserIsRejected() {
         DeviceService deviceService = mock(DeviceService.class);
         DeviceAddressBookService addressBookService = mock(DeviceAddressBookService.class);
@@ -84,7 +84,7 @@ class DeviceControllerTest {
     }
 
     @Test
-    @DisplayName("读取本机设备通讯录照常返回")
+    @DisplayName("Reading the local device address book should work normally")
     void addressBookOfOwnDeviceIsReturned() {
         DeviceService deviceService = mock(DeviceService.class);
         DeviceAddressBookService addressBookService = mock(DeviceAddressBookService.class);
@@ -100,7 +100,7 @@ class DeviceControllerTest {
     }
 
     @Test
-    @DisplayName("以他人设备名义改别名被拒")
+    @DisplayName("Reject alias changes made as another user's device")
     void updateAliasOnDeviceOwnedByAnotherUserIsRejected() {
         DeviceService deviceService = mock(DeviceService.class);
         DeviceAddressBookService addressBookService = mock(DeviceAddressBookService.class);
@@ -119,7 +119,7 @@ class DeviceControllerTest {
     }
 
     @Test
-    @DisplayName("以他人设备名义改权限被拒")
+    @DisplayName("Reject permission changes made as another user's device")
     void updatePermissionOnDeviceOwnedByAnotherUserIsRejected() {
         DeviceService deviceService = mock(DeviceService.class);
         DeviceAddressBookService addressBookService = mock(DeviceAddressBookService.class);

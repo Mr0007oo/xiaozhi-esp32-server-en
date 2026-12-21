@@ -26,8 +26,8 @@ def test_proxy(proxy_url: str, test_url: str) -> bool:
 
 def setup_proxy_env(http_proxy: str | None, https_proxy: str | None):
     """
-    分别测试 HTTP 和 HTTPS 代理是否可用，并设置环境变量。
-    如果 HTTPS 代理不可用但 HTTP 可用，会将 HTTPS_PROXY 也指向 HTTP。
+    Separate Tests HTTP and HTTPS is the proxy available and sets the environment variable.
+    If HTTPS Proxy not available but HTTP Available, will HTTPS_PROXY It's also pointed to HTTP.
     """
     test_http_url = "http://www.google.com"
     test_https_url = "https://www.google.com"
@@ -38,32 +38,32 @@ def setup_proxy_env(http_proxy: str | None, https_proxy: str | None):
         ok_http = test_proxy(http_proxy, test_http_url)
         if ok_http:
             os.environ["HTTP_PROXY"] = http_proxy
-            log.bind(tag=TAG).info(f"配置提供的Gemini HTTPS代理连通成功: {http_proxy}")
+            log.bind(tag=TAG).info(f"Configure ProvidedGemini HTTPSAgent's connected.: {http_proxy}")
         else:
-            log.bind(tag=TAG).warning(f"配置提供的Gemini HTTP代理不可用: {http_proxy}")
+            log.bind(tag=TAG).warning(f"Configure ProvidedGemini HTTPProxy not available: {http_proxy}")
 
     if https_proxy:
         ok_https = test_proxy(https_proxy, test_https_url)
         if ok_https:
             os.environ["HTTPS_PROXY"] = https_proxy
-            log.bind(tag=TAG).info(f"配置提供的Gemini HTTPS代理连通成功: {https_proxy}")
+            log.bind(tag=TAG).info(f"Configure ProvidedGemini HTTPSAgent's connected.: {https_proxy}")
         else:
             log.bind(tag=TAG).warning(
-                f"配置提供的Gemini HTTPS代理不可用: {https_proxy}"
+                f"Configure ProvidedGemini HTTPSProxy not available: {https_proxy}"
             )
 
-    # 如果https_proxy不可用，但http_proxy可用且能走通https，则复用http_proxy作为https_proxy
+    # Ifhttps_proxyNot available, buthttp_proxyIt's available and it works.https, Reusehttp_proxyAshttps_proxy
     if ok_http and not ok_https:
         if test_proxy(http_proxy, test_https_url):
             os.environ["HTTPS_PROXY"] = http_proxy
             ok_https = True
-            log.bind(tag=TAG).info(f"复用HTTP代理作为HTTPS代理: {http_proxy}")
+            log.bind(tag=TAG).info(f"ReuseHTTPActing asHTTPSProxy: {http_proxy}")
 
     if not ok_http and not ok_https:
         log.bind(tag=TAG).error(
-            f"Gemini 代理设置失败: HTTP 和 HTTPS 代理都不可用，请检查配置"
+            f"Gemini Proxy Settings Failed: HTTP and HTTPS No agent is available., Please check configuration"
         )
-        raise RuntimeError("HTTP 和 HTTPS 代理都不可用，请检查配置")
+        raise RuntimeError("HTTP and HTTPS No proxy available. Check configuration")
 
 
 class LLMProvider(LLMProviderBase):
@@ -79,19 +79,19 @@ class LLMProvider(LLMProviderBase):
 
         if http_proxy or https_proxy:
             log.bind(tag=TAG).info(
-                f"检测到Gemini代理配置，开始测试代理连通性和设置代理环境..."
+                f"DetectedGeminiProxy Configuration, Start testing proxy connectivity and setting up proxy environments..."
             )
             setup_proxy_env(http_proxy, https_proxy)
             log.bind(tag=TAG).info(
-                f"Gemini 代理设置成功 - HTTP: {http_proxy}, HTTPS: {https_proxy}"
+                f"Gemini Proxy Settings Successful - HTTP: {http_proxy}, HTTPS: {https_proxy}"
             )
-        # 配置API密钥
+        # ConfigureAPIKey
         genai.configure(api_key=self.api_key)
 
-        # 设置请求超时（秒）
-        self.timeout = cfg.get("timeout", 120)  # 默认120秒
+        # Set request timeout (sec)
+        self.timeout = cfg.get("timeout", 120)  #Default120sec
 
-        # 创建模型实例
+        # Create model instance
         self.model = genai.GenerativeModel(self.model_name)
 
         self.gen_cfg = GenerationConfig(
@@ -118,7 +118,7 @@ class LLMProvider(LLMProviderBase):
             )
         ]
 
-    # Gemini文档提到，无需维护session-id，直接用dialogue拼接而成
+    # GeminiDocument mentioned, no maintenance requiredsession-id, DirectdialogueIt's a fusion.
     def response(self, session_id, dialogue, **kwargs):
         yield from self._generate(dialogue, None)
 
@@ -128,7 +128,7 @@ class LLMProvider(LLMProviderBase):
     def _generate(self, dialogue, tools):
         role_map = {"assistant": "model", "user": "user"}
         contents: list = []
-        # 拼接对话
+        # Collapse Dialogue
         for m in dialogue:
             r = m["role"]
 
@@ -177,7 +177,7 @@ class LLMProvider(LLMProviderBase):
             for chunk in stream:
                 cand = chunk.candidates[0]
                 for part in cand.content.parts:
-                    # a) 函数调用-通常是最后一段话才是函数调用
+                    # a) Function Call-It's usually the last sentence to call.
                     if getattr(part, "function_call", None):
                         fc = part.function_call
                         yield None, [
@@ -193,21 +193,21 @@ class LLMProvider(LLMProviderBase):
                             )
                         ]
                         return
-                    # b) 普通文本
+                    # b) Normal Text
                     if getattr(part, "text", None):
                         yield part.text if tools is None else (part.text, None)
 
         finally:
             if tools is not None:
-                yield None, None  # function‑mode 结束，返回哑包
+                yield None, None  #function‑mode It's over. Back to the dud.
 
-    # 关闭stream，预留后续打断对话功能的功能方法，官方文档推荐打断对话要关闭上一个流，可以有效减少配额计费和资源占用
+    # Closestream, Set aside functional methods for follow-up interruption of the dialogue function, and official files recommend that interrupt the dialogue by closing the previous stream, which can effectively reduce quota billing and resource consumption
     @staticmethod
     def _safe_finish_stream(stream: GenerateContentResponse):
         if hasattr(stream, "resolve"):
-            stream.resolve()  # Gemini SDK version ≥ 0.5.0
+            stream.resolve()  #Gemini SDK version ≥ 0.5.0
         elif hasattr(stream, "close"):
-            stream.close()  # Gemini SDK version < 0.5.0
+            stream.close()  #Gemini SDK version < 0.5.0
         else:
-            for _ in stream:  # 兜底耗尽
+            for _ in stream:  #We're running out.
                 pass

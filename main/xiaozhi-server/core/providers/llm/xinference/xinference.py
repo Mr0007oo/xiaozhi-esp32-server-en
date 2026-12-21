@@ -25,7 +25,7 @@ class LLMProvider(LLMProviderBase):
         try:
             self.client = OpenAI(
                 base_url=self.base_url,
-                api_key="xinference",  # Xinference has a similar setup to Ollama where it doesn't need an actual key
+                api_key="xinference",  #Xinference has a similar setup to Ollama where it doesn't need an actual key
             )
             logger.bind(tag=TAG).info("Xinference client initialized successfully")
         except Exception as e:

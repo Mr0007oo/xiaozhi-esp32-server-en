@@ -146,14 +146,14 @@ class ASRProvider(ASRProviderBase):
                 
                 # match = re.match(r"<\|(.*?)\|><\|(.*?)\|><\|(.*?)\|>(.*)", result)
                 # if match:
-                #     result = match.group(4).strip()
+                # result = match.group(4).strip()
 
                 # Handle tags
                 result = lang_tag_filter(result)
                 return (
                     result,
                     artifacts.file_path,
-                )  # Return the recognized text and timestamp (if any)
+                )  #Return the recognized text and timestamp (if any)
 
             except websockets.exceptions.ConnectionClosed as e:
                 logger.bind(tag=TAG).error(f"WebSocket connection closed: {e}")

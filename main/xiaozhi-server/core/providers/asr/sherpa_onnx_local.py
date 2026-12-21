@@ -23,23 +23,23 @@ class ASRProvider(ASRProviderBase):
         self.interface_type = InterfaceType.LOCAL
         self.model_dir = config.get("model_dir")
         self.output_dir = config.get("output_dir")
-        self.model_type = config.get("model_type") or "sense_voice"  # 支持 paraformer
+        self.model_type = config.get("model_type") or "sense_voice"  #Support paraformer
         self.delete_audio_file = delete_audio_file
 
-        # 确保输出目录存在
+        # Ensure that the output directory exists
         os.makedirs(self.output_dir, exist_ok=True)
 
-        # 初始化模型文件路径
+        # Initialise model file path
         model_files = {
             "model.int8.onnx": os.path.join(self.model_dir, "model.int8.onnx"),
             "tokens.txt": os.path.join(self.model_dir, "tokens.txt"),
         }
 
-        # 下载并检查模型文件
+        # Download and check model files
         try:
             for file_name, file_path in model_files.items():
                 if not os.path.isfile(file_path):
-                    logger.bind(tag=TAG).info(f"正在下载模型文件: {file_name}")
+                    logger.bind(tag=TAG).info(f"Downloading model files: {file_name}")
                     model_file_download(
                         model_id="pengzhendong/sherpa-onnx-sense-voice-zh-en-ja-ko-yue",
                         file_path=file_name,
@@ -47,13 +47,13 @@ class ASRProvider(ASRProviderBase):
                     )
 
                     if not os.path.isfile(file_path):
-                        raise FileNotFoundError(f"模型文件下载失败: {file_path}")
+                        raise FileNotFoundError(f"Failed to download model file: {file_path}")
 
             self.model_path = model_files["model.int8.onnx"]
             self.tokens_path = model_files["tokens.txt"]
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"模型文件处理失败: {str(e)}")
+            logger.bind(tag=TAG).error(f"Model file processing failed: {str(e)}")
             raise
 
         with CaptureOutput(TAG):
@@ -67,7 +67,7 @@ class ASRProvider(ASRProviderBase):
                     decoding_method="greedy_search",
                     debug=False,
                 )
-            else:  # sense_voice
+            else:  #sense_voice
                 self.model = sherpa_onnx.OfflineRecognizer.from_sense_voice(
                     model=self.model_path,
                     tokens=self.tokens_path,
@@ -94,7 +94,7 @@ class ASRProvider(ASRProviderBase):
 
         with wave.open(wave_filename) as f:
             assert f.getnchannels() == 1, f.getnchannels()
-            assert f.getsampwidth() == 2, f.getsampwidth()  # it is in bytes
+            assert f.getsampwidth() == 2, f.getsampwidth()  #it is in bytes
             num_samples = f.getnframes()
             samples = f.readframes(num_samples)
             samples_int16 = np.frombuffer(samples, dtype=np.int16)
@@ -107,7 +107,7 @@ class ASRProvider(ASRProviderBase):
         return True
 
     def _decode(self, file_path: str) -> str:
-        """同步解码（含读盘），由调用方放入线程池。"""
+        """Synchronizes the decoding (with readable disks) by putting the caller in the thread pool."""
         stream = self.model.create_stream()
         samples, sample_rate = self.read_wave(file_path)
         stream.accept_waveform(sample_rate, samples)
@@ -117,7 +117,7 @@ class ASRProvider(ASRProviderBase):
     async def speech_to_text(
         self, opus_data: List[bytes], session_id: str, artifacts=None
     ) -> Tuple[Optional[str], Optional[str]]:
-        """语音转文本主处理逻辑"""
+        """Voice-over text master processing logic"""
         file_path = None
         try:
             if artifacts is None:
@@ -127,11 +127,11 @@ class ASRProvider(ASRProviderBase):
             start_time = time.time()
             text = await asyncio.to_thread(self._decode, file_path)
             logger.bind(tag=TAG).debug(
-                f"语音识别耗时: {time.time() - start_time:.3f}s | 结果: {text}"
+                f"Voice recognition time-consuming: {time.time() - start_time:.3f}s | Result: {text}"
             )
 
             return text, file_path
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"语音识别失败: {e}", exc_info=True)
+            logger.bind(tag=TAG).error(f"Speech Recognition Failed: {e}", exc_info=True)
             return "", file_path

@@ -38,19 +38,19 @@ import xiaozhi.modules.agent.service.AgentChatHistoryService;
 import xiaozhi.testsupport.IntegrationTestEnvironment;
 
 /**
- * 聊天时间戳的端到端回归：真连 MySQL，连接时区固定为 Asia/Shanghai；
- * 读取时若用 {@code LocalDateTime.atZone(ZoneOffset.UTC)} 手工贴时区，断言会偏 8 小时。
+ * End-to-end chat timestamp regression: connect to real MySQL with the connection timezone fixed to Asia/Shanghai.
+ * Attaching a timezone manually with {@code LocalDateTime.atZone(ZoneOffset.UTC)} when reading shifts assertions by 8 hours.
  */
 @SpringBootTest
 @ActiveProfiles("dev")
 @Transactional
-@DisplayName("聊天记录时间戳的跨时区端到端回归")
+@DisplayName("Cross-time-zone end-to-end chat-timestamp regression")
 class AgentChatTimestampIntegrationTest {
 
-    /** 固定时刻 2026-07-10T13:21:42.123Z，即北京时间 21:21:42.123 */
+    /** Fixed instant 2026-07-10T13:21:42.123Z, which is 21:21:42.123 Beijing time */
     private static final long WRITTEN_INSTANT = 1783689702123L;
 
-    /** 同一时刻在 +08 连接时区下应当呈现的墙钟 */
+    /** The wall-clock value that the same instant should show in a +08 connection time zone */
     private static final LocalDateTime WALL_CLOCK_IN_SHANGHAI = LocalDateTime.of(2026, 7, 10, 21, 21, 42, 123_000_000);
 
     @BeforeAll
@@ -59,8 +59,8 @@ class AgentChatTimestampIntegrationTest {
     }
 
     /**
-     * 不改配置文件，只把这次测试的数据源连接时区换成 +08。
-     * 这样即便本地 dev 配置写成 UTC，也能复现生产（+08）的读取口径。
+     * Do not change the configuration file; only switch this test data source to the +08 connection time zone.
+     * This reproduces production (+08) read semantics even when local development configuration says UTC.
      */
     @DynamicPropertySource
     static void connectWithNonUtcTimezone(DynamicPropertyRegistry registry) {
@@ -83,7 +83,7 @@ class AgentChatTimestampIntegrationTest {
     private MybatisPlusInterceptor mybatis;
 
     @Test
-    @DisplayName("会话时间戳等于写入时刻，而不是被时区平移过的值")
+    @DisplayName("The session timestamp equals the write time rather than a timezone-shifted value")
     void sessionTimestampPointsToWrittenInstant() {
         String agentId = uniqueId("agent");
         String sessionId = uniqueId("session");
@@ -92,16 +92,16 @@ class AgentChatTimestampIntegrationTest {
         PageData<AgentChatSessionDTO> page = agentChatHistoryService.getSessionListByAgentId(
                 Map.of("agentId", agentId, Constant.PAGE, 1, Constant.LIMIT, 10));
 
-        assertEquals(1, page.getList().size(), "应当只有一条会话");
+        assertEquals(1, page.getList().size(), "There should be exactly one session");
         AgentChatSessionDTO session = page.getList().get(0);
         assertEquals(WRITTEN_INSTANT, session.getCreatedAtTimestamp(),
-                "会话时间戳必须是写入时的绝对时刻；偏 8 小时说明又在用 LocalDateTime 自己贴时区");
+                "The session timestamp must be the absolute write-time instant; an 8-hour shift indicates LocalDateTime is applying a zone itself");
         assertEquals(WALL_CLOCK_IN_SHANGHAI, session.getCreatedAt(),
-                "兼容字段要保持旧语义：+08 连接时区下读出的墙钟时间");
+                "The compatibility field must preserve legacy semantics: wall-clock time read under a +08 connection time zone");
     }
 
     @Test
-    @DisplayName("最近消息时间相同的会话按会话 ID 排序，翻页不会重复或遗漏")
+    @DisplayName("Sessions with the same latest-message time are sorted by session ID so pagination does not duplicate or omit records")
     void tiedSessionTimestampsHaveStablePageOrder() {
         String agentId = uniqueId("agent");
         for (String sessionId : List.of("b", "a", "c")) {
@@ -120,14 +120,14 @@ class AgentChatTimestampIntegrationTest {
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    @DisplayName("查询总数后新增会话，不会挤掉原本在末页的记录")
+    @DisplayName("After counting, adding a session must not displace a record that belonged on the original last page")
     void countAndRowsSeeTheSameSessions() {
         String agentId = uniqueId("agent");
         List<InnerInterceptor> original = new ArrayList<>(mybatis.getInterceptors());
         try {
             insertMessage(agentId, agentId + "a", WRITTEN_INSTANT);
             insertMessage(agentId, agentId + "b", WRITTEN_INSTANT + 1);
-            // 分页插件已查完总数，执行列表查询前用另一条数据库连接提交新会话。
+            // After the pagination plugin has counted rows, add a session on a second database connection before the list query.
             mybatis.addInnerInterceptor(new InnerInterceptor() {
                 @Override
                 public void beforeQuery(Executor executor, MappedStatement statement, Object parameter,
@@ -153,7 +153,7 @@ class AgentChatTimestampIntegrationTest {
     }
 
     @Test
-    @DisplayName("消息时间戳等于写入时刻，与会话时间同源")
+    @DisplayName("The message timestamp equals the write time and shares the same source as the session time")
     void messageTimestampPointsToWrittenInstant() {
         String agentId = uniqueId("agent");
         String sessionId = uniqueId("session");
@@ -161,13 +161,13 @@ class AgentChatTimestampIntegrationTest {
 
         List<AgentChatHistoryDTO> messages = agentChatHistoryService.getChatHistoryBySessionId(agentId, sessionId);
 
-        assertEquals(1, messages.size(), "应当只有一条消息");
+        assertEquals(1, messages.size(), "Exactly one message should be returned");
         assertEquals(WRITTEN_INSTANT, messages.get(0).getCreatedAtTimestamp());
         assertEquals(WRITTEN_INSTANT, messages.get(0).getCreatedAt().getTime(),
-                "兼容字段要保持旧语义：与库里的绝对时刻一致");
+                "The compatibility field must preserve legacy semantics and match the absolute database timestamp");
     }
 
-    /** 用 setTimestamp 写入，等于模拟应用侧按连接时区写库 */
+    /** Writing with setTimestamp simulates application-side writing under the connection time zone */
     private void insertMessage(String agentId, String sessionId, long instant) {
         Timestamp timestamp = new Timestamp(instant);
         jdbc.update("INSERT INTO ai_agent_chat_history"
@@ -180,7 +180,7 @@ class AgentChatTimestampIntegrationTest {
         return prefix + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     }
 
-    /** 把连接串里的 serverTimezone 换成指定值，没有该参数就追加 */
+    /** Replace serverTimezone in the connection string with the specified value, or append it if absent */
     static String withServerTimezone(String url, String zone) {
         if (url.contains("serverTimezone=")) {
             return url.replaceAll("serverTimezone=[^&]*", "serverTimezone=" + zone);

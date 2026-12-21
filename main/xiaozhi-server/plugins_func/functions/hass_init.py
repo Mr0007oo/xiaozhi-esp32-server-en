@@ -7,7 +7,7 @@ logger = setup_logging()
 
 
 def _expand_module_names(funcs):
-    """把 functions 列表里的模块名（如 hass_state）展开成具体函数名，与工具加载口径一致。"""
+    """Put functions Name of the module in the list hass_state）Expands into a specific function name, which corresponds to the tool load."""
     expanded = []
     for name in funcs:
         expanded.extend(module_func_map.get(name, [name]))
@@ -15,10 +15,10 @@ def _expand_module_names(funcs):
 
 
 def _devices_text(devices) -> str:
-    """把 devices 配置转成拼进提示词的文字。
+    """Put devices Configure the text that you convert to the message.
 
-    config.yaml 示例和手机端智控台给的是列表，每项一条"位置,设备名,entity_id"，这里拼成每行一条；
-    网页端智控台和 HA 集成文档是一段字符串，原样用；其它（如 None）当空。
+    config.yaml Example and cell phone mind console give a list of each."Location,Device Name,entity_id", It's a piece of each line.
+    Web mind console and HA The integrated document is a string, as it is; other (e. g. None）When empty.
     """
     if isinstance(devices, (list, tuple)):
         return "\n".join(
@@ -28,7 +28,7 @@ def _devices_text(devices) -> str:
 
 
 def _hass_plugin_config(plugins_config: dict) -> dict:
-    """取 HA 插件配置：优先本地 config.yaml 的 home_assistant，其次智控台下发的 hass_state。"""
+    """Remove HA Plugin Configuration: Priority Local config.yaml Yes. home_assistant, Second one from the second. hass_state."""
     for key in ("home_assistant", "hass_state"):
         cfg = plugins_config.get(key)
         if cfg:
@@ -45,11 +45,11 @@ def append_devices_to_prompt(conn):
         )
 
         if "hass_get_state" in funcs or "hass_set_state" in funcs:
-            prompt = "\n下面是我家智能设备列表（位置，设备名，entity_id），可以通过homeassistant控制\n"
+            prompt = "\nHere's my list of smart devices.entity_id）, Yes.homeassistantControl\n"
             plugin_config = _hass_plugin_config(conn.config.get("plugins", {}))
             deviceStr = _devices_text(plugin_config.get("devices", ""))
             conn.prompt += prompt + deviceStr + "\n"
-            # 更新提示词
+            # Update Hint
             conn.dialogue.update_system_message(conn.prompt)
 
 
@@ -65,7 +65,7 @@ def initialize_hass_handler(conn):
     ha_config["base_url"] = plugin_config.get("base_url")
     ha_config["api_key"] = plugin_config.get("api_key")
 
-    # 统一检查API密钥
+    # Unified inspectionAPIKey
     model_key_msg = check_model_key("home_assistant", ha_config.get("api_key"))
     if model_key_msg:
         logger.bind(tag=TAG).error(model_key_msg)

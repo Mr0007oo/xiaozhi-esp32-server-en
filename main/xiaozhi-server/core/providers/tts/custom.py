@@ -60,4 +60,4 @@ class TTSProvider(TTSProviderBase):
         else:
             error_msg = f"Custom TTS request failed: {resp.status_code} - {resp.text}"
             logger.bind(tag=TAG).error(error_msg)
-            raise Exception(error_msg)  # Raise the exception for the caller to handle.
+            raise Exception(error_msg)  #Raise the exception for the caller to handle.

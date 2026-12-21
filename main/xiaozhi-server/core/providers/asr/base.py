@@ -222,9 +222,9 @@ class ASRProviderBase(ABC):
         wav_buffer = io.BytesIO()
         try:
             with wave.open(wav_buffer, "wb") as wav_file:
-                wav_file.setnchannels(1)  # Mono
-                wav_file.setsampwidth(2)  # 16-bit
-                wav_file.setframerate(16000)  # 16 kHz sample rate
+                wav_file.setnchannels(1)  #Mono
+                wav_file.setsampwidth(2)  #16-bit
+                wav_file.setframerate(16000)  #16 kHz sample rate
                 wav_file.writeframes(pcm_data)
 
             wav_buffer.seek(0)
@@ -284,7 +284,7 @@ class ASRProviderBase(ABC):
 
         with wave.open(file_path, "wb") as wf:
             wf.setnchannels(1)
-            wf.setsampwidth(2)  # 2 bytes = 16-bit
+            wf.setsampwidth(2)  #2 bytes = 16-bit
             wf.setframerate(16000)
             wf.writeframes(b"".join(pcm_data))
 

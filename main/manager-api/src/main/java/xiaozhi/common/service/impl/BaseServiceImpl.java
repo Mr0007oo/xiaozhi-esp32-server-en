@@ -33,7 +33,7 @@ import xiaozhi.common.utils.ConvertUtils;
 
 /**
  * Base service class; all services must extend this class
- * Copyright (c) 人人开源 All rights reserved.
+ * Copyright (c) Renren Open Source. All rights reserved.
  * Website: https://www.renren.io
  */
 public abstract class BaseServiceImpl<M extends BaseMapper<T>, T> implements BaseService<T> {

@@ -1,23 +1,23 @@
 UPDATE `ai_model_config` SET 
 `doc_link` = 'https://github.com/infiniflow/ragflow/blob/main/README_zh.md',
-`remark` = '详细部署教程参考：https://github.com/Mr0007oo/xiaozhi-esp32-server-en/blob/main/docs/ragflow-integration.md
-部署成功，注冊登录后，点击右上角头像，获得RAGFlow的API KEY和API服务器地址。使用RAGFlow前请在Model Provider中添加模型和设置默认模型。' WHERE `id` = 'RAG_RAGFlow';
+`remark` = 'For the detailed deployment guide, see https://github.com/Mr0007oo/xiaozhi-esp32-server-en/blob/main/docs/ragflow-integration.md
+After successful deployment, register or sign in, then click the avatar in the upper-right corner to obtain the RAGFlow API key and API server URL. Before using RAGFlow, add a model and set it as the default in Model Provider.' WHERE `id` = 'RAG_RAGFlow';
 
-update `ai_model_config` set `model_name` = '外挂的大模型意图识别' where `id` = 'Intent_intent_llm';
-update `ai_model_config` set `model_name` = '大模型自主函数调用' where `id` = 'Intent_function_call';
-update `ai_model_config` set `model_name` = '百炼智能体应用' where `id` = 'LLM_AliAppLLM';
+update `ai_model_config` set `model_name` = 'External LLM Intent Recognition' where `id` = 'Intent_intent_llm';
+update `ai_model_config` set `model_name` = 'LLM Autonomous Function Calling' where `id` = 'Intent_function_call';
+update `ai_model_config` set `model_name` = 'Model Studio Agent Application' where `id` = 'LLM_AliAppLLM';
 
-update `ai_model_provider` set `name` = '外挂的大模型意图识别' , `fields` =  '[{"key":"llm","label":"引用的LLM模型","type":"string"}]' where  id = 'SYSTEM_Intent_intent_llm';
-update `ai_model_provider` set `name` = '大模型自主函数调用' where  id = 'SYSTEM_Intent_function_call';
+update `ai_model_provider` set `name` = 'External LLM Intent Recognition' , `fields` =  '[{"key":"llm","label":"Referenced LLM model","type":"string"}]' where  id = 'SYSTEM_Intent_intent_llm';
+update `ai_model_provider` set `name` = 'LLM Autonomous Function Calling' where  id = 'SYSTEM_Intent_function_call';
 
-UPDATE ai_model_config set model_name = 'Linkerai(流式)' where id = 'TTS_LinkeraiTTS';
-UPDATE ai_model_config set model_name = '火山引擎(流式)' where id = 'TTS_HuoshanDoubleStreamTTS';
-UPDATE ai_model_config set model_name = '阿里百炼(流式)' where id = 'TTS_AliBLStreamTTS';
-UPDATE ai_model_config set model_name = '科大讯飞(流式)' where id = 'TTS_XunFeiStreamTTS';
-UPDATE ai_model_config set model_name = 'Minimax(流式)' where id = 'TTS_MinimaxStreamTTS';
-UPDATE ai_model_config set model_name = '阿里云(流式)' where id = 'TTS_AliyunStreamTTS';
-UPDATE ai_model_config set model_name = 'PaddleSpeech(流式)' where id = 'TTS_PaddleSpeechTTS';
-UPDATE ai_model_config set model_name = 'IndexTTS(流式)' where id = 'TTS_IndexStreamTTS';
+UPDATE ai_model_config set model_name = 'Linkerai (Streaming)' where id = 'TTS_LinkeraiTTS';
+UPDATE ai_model_config set model_name = 'Volcengine (Streaming)' where id = 'TTS_HuoshanDoubleStreamTTS';
+UPDATE ai_model_config set model_name = 'Alibaba Cloud Model Studio (Streaming)' where id = 'TTS_AliBLStreamTTS';
+UPDATE ai_model_config set model_name = 'iFlytek (Streaming)' where id = 'TTS_XunFeiStreamTTS';
+UPDATE ai_model_config set model_name = 'Minimax (Streaming)' where id = 'TTS_MinimaxStreamTTS';
+UPDATE ai_model_config set model_name = 'Alibaba Cloud (Streaming)' where id = 'TTS_AliyunStreamTTS';
+UPDATE ai_model_config set model_name = 'PaddleSpeech (Streaming)' where id = 'TTS_PaddleSpeechTTS';
+UPDATE ai_model_config set model_name = 'IndexTTS (Streaming)' where id = 'TTS_IndexStreamTTS';
 
 update ai_model_config SET sort = 2 where id = 'TTS_LinkeraiTTS';
 update ai_model_config SET sort = 3 where id = 'TTS_HuoshanDoubleStreamTTS';
@@ -42,8 +42,8 @@ update ai_model_config SET sort = 21 where id = 'TTS_VolcesAiGatewayTTS';
 update ai_model_config SET sort = 22 where id = 'TTS_ACGNTTS';
 update ai_model_config SET sort = 23 where id = 'TTS_CustomTTS';
 
-UPDATE ai_model_config set model_name = '讯飞语音识别(流式)' where id = 'ASR_XunfeiStream';
-UPDATE ai_model_config set model_name = 'Qwen3Flash语音识别' where id = 'ASR_Qwen3Flash';
+UPDATE ai_model_config set model_name = 'iFlytek Speech Recognition (Streaming)' where id = 'ASR_XunfeiStream';
+UPDATE ai_model_config set model_name = 'Qwen3Flash Speech Recognition' where id = 'ASR_Qwen3Flash';
 
 update ai_model_config SET sort = 2 where id = 'ASR_FunASRServer';
 update ai_model_config SET sort = 3 where id = 'ASR_XunfeiStream';

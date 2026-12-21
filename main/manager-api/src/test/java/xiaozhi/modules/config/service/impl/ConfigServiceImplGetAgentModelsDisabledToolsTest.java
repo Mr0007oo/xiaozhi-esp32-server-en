@@ -73,7 +73,7 @@ class ConfigServiceImplGetAgentModelsDisabledToolsTest {
         AgentInfoVO agent = new AgentInfoVO();
         agent.setId(AGENT_ID);
         agent.setAgentName("agent");
-        // 跳过插件参数块
+        // Skip the plugin parameter block
         agent.setIntentModelId("Intent_nointent");
         return agent;
     }

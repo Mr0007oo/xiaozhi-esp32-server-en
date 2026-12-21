@@ -31,7 +31,7 @@ class ReportQueue(queue.Queue):
                 count = self.dropped
             except queue.Empty:
                 pass
-            self.put_nowait(item)  # put must succeed while the lock is held
+            self.put_nowait(item)  #put must succeed while the lock is held
         if count and (count == 1 or count % 100 == 0):
             msg = f"Report queue full; discarded oldest item to make room, capacity={self.maxsize}, total discarded={count}"
             if context:

@@ -28,7 +28,7 @@ import xiaozhi.modules.knowledge.rag.KnowledgeBaseAdapterFactory;
 import xiaozhi.modules.knowledge.service.impl.KnowledgeFilesServiceImpl;
 
 /**
- * 文档批量删除：重复 id 不误判越权，整库删除不受召回限长影响。
+ * Batch document deletion: duplicate IDs are not misclassified as unauthorized, and full-library deletion is not limited by the retrieval page size.
  */
 @ExtendWith(MockitoExtension.class)
 class KnowledgeDocumentDeleteTest {
@@ -43,14 +43,14 @@ class KnowledgeDocumentDeleteTest {
     @BeforeEach
     void setUp() throws Exception {
         service = new KnowledgeFilesServiceImpl(datasets, documentDao, null, null);
-        // self 是 @Lazy 代理，单测里指回自身
+        // In tests, self is an @Lazy proxy that points back to the test subject itself
         Field self = KnowledgeFilesServiceImpl.class.getDeclaredField("self");
         self.setAccessible(true);
         self.set(service, service);
     }
 
     /**
-     * 重复 id 去重后再比对行数，不能误判成越权。
+     * Deduplicate repeated IDs before comparing row counts to avoid misclassifying them as unauthorized.
      */
     @Test
     void dedupesIdsInsteadOfRejectingRepeats() {
@@ -68,7 +68,7 @@ class KnowledgeDocumentDeleteTest {
     }
 
     /**
-     * 整库删除会一次带上全部文档，超过召回接口的 100 条上限也要放行。
+     * Full-library deletion removes all documents at once and must succeed even beyond the retrieval API's 100-item limit.
      */
     @Test
     void allowsDeletingDatasetWithMoreThanBatchLimitDocuments() {
@@ -89,7 +89,7 @@ class KnowledgeDocumentDeleteTest {
     }
 
     /**
-     * 静态 mock 需 try-with-resources 收口，避免残留到下一个用例。
+     * Close static mocks with try-with-resources to avoid leaking state into the next case.
      */
     private void withAdapter(Consumer<KnowledgeBaseAdapter> action) {
         KnowledgeBaseAdapter adapter = mock(KnowledgeBaseAdapter.class);

@@ -22,7 +22,7 @@ class ServeReferenceAudio(BaseModel):
         audio = values.get("audio")
         if (
             isinstance(audio, str) and len(audio) > 255
-        ):  # Check if audio is a string (Base64)
+        ):  #Check if audio is a string (Base64)
             try:
                 values["audio"] = base64.b64decode(audio)
             except Exception as e:

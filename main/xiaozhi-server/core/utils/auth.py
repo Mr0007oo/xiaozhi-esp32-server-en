@@ -12,17 +12,17 @@ import base64
 
 class AuthToken:
     def __init__(self, secret_key: str):
-        self.secret_key = secret_key.encode()  # 转换为字节
-        # 从密钥派生固定长度的加密密钥 (32字节 for AES-256)
+        self.secret_key = secret_key.encode()  #Convert to Bytes
+        # Generate a secure key with a fixed length from the key (32Bytes for AES-256)
         self.encryption_key = self._derive_key(32)
 
     def _derive_key(self, length: int) -> bytes:
-        """派生固定长度的密钥"""
+        """Generate a fixed length key"""
         from cryptography.hazmat.primitives import hashes
         from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
-        # 使用固定盐值（实际生产环境应使用随机盐）
-        salt = b"fixed_salt_placeholder"  # 生产环境应改为随机生成
+        # Use of fixed salt values (rancho salt should be used in the actual production environment)
+        salt = b"fixed_salt_placeholder"  #The production environment should be randomly generated
         kdf = PBKDF2HMAC(
             algorithm=hashes.SHA256(),
             length=length,
@@ -33,13 +33,13 @@ class AuthToken:
         return kdf.derive(self.secret_key)
 
     def _encrypt_payload(self, payload: dict) -> str:
-        """使用AES-GCM加密整个payload"""
-        # 将payload转换为JSON字符串
+        """UseAES-GCMEncrypt entirepayload"""
+        # Convert the payload to a JSON string.
         payload_json = json.dumps(payload)
 
-        # 生成随机IV
+        # Generate RandomIV
         iv = os.urandom(12)
-        # 创建加密器
+        # Create Encryption
         cipher = Cipher(
             algorithms.AES(self.encryption_key),
             modes.GCM(iv),
@@ -47,24 +47,24 @@ class AuthToken:
         )
         encryptor = cipher.encryptor()
 
-        # 加密并生成标签
+        # Encrypt and generate tags
         ciphertext = encryptor.update(payload_json.encode()) + encryptor.finalize()
         tag = encryptor.tag
 
-        # 组合 IV + 密文 + 标签
+        # Group IV + Secret + Label
         encrypted_data = iv + ciphertext + tag
         return base64.urlsafe_b64encode(encrypted_data).decode()
 
     def _decrypt_payload(self, encrypted_data: str) -> dict:
-        """解密AES-GCM加密的payload"""
-        # 解码Base64
+        """DecryptAES-GCMEncryptedpayload"""
+        # DecodingBase64
         data = base64.urlsafe_b64decode(encrypted_data.encode())
-        # 拆分组件
+        # Split Component
         iv = data[:12]
         tag = data[-16:]
         ciphertext = data[12:-16]
 
-        # 创建解密器
+        # Create Decrypt
         cipher = Cipher(
             algorithms.AES(self.encryption_key),
             modes.GCM(iv, tag),
@@ -72,46 +72,46 @@ class AuthToken:
         )
         decryptor = cipher.decryptor()
 
-        # 解密
+        # Decrypt
         plaintext = decryptor.update(ciphertext) + decryptor.finalize()
         return json.loads(plaintext.decode())
 
     def generate_token(self, device_id: str) -> str:
         """
-        生成JWT token
-        :param device_id: 设备ID
-        :return: JWT token字符串
+        GenerateJWT token
+        :param device_id: EquipmentID
+        :return: JWT tokenString
         """
-        # 设置过期时间为1小时后
+        # Set Expiry to1In hours.
         expire_time = datetime.now(timezone.utc) + timedelta(hours=1)
 
-        # 创建原始payload
+        # Create Originalpayload
         payload = {"device_id": device_id, "exp": expire_time.timestamp()}
 
-        # 加密整个payload
+        # Encrypt entirepayload
         encrypted_payload = self._encrypt_payload(payload)
 
-        # 创建外层payload，包含加密数据
+        # Create outer layerpayload, Include Encryption Data
         outer_payload = {"data": encrypted_payload}
 
-        # 使用JWT进行编码
+        # UseJWTEncode
         token = jwt.encode(outer_payload, self.secret_key, algorithm="HS256")
         return token
 
     def verify_token(self, token: str) -> Tuple[bool, Optional[str]]:
         """
-        验证token
-        :param token: JWT token字符串
-        :return: (是否有效, 设备ID)
+        Authenticationtoken
+        :param token: JWT tokenString
+        :return: (Validity, EquipmentID)
         """
         try:
-            # 先验证外层JWT（签名和过期时间）
+            # Check the outer layer first.JWT（Signature and expiry time)
             outer_payload = jwt.decode(token, self.secret_key, algorithms=["HS256"])
 
-            # 解密内层payload
+            # Decrypt Inner Layerpayload
             inner_payload = self._decrypt_payload(outer_payload["data"])
 
-            # 再次检查过期时间（双重验证）
+            # Check again for expiry times (double authentication)
             if inner_payload["exp"] < time.time():
                 return False, None
 
@@ -121,6 +121,6 @@ class AuthToken:
             return False, None
         except json.JSONDecodeError:
             return False, None
-        except Exception as e:  # 捕获其他可能的错误
+        except Exception as e:  #Capture other possible errors
             print(f"Token verification failed: {str(e)}")
             return False, None

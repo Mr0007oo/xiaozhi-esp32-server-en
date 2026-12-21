@@ -42,7 +42,7 @@ class ASRProvider(ASRProviderBase):
             }
 
 
-            with open(file_path, "rb") as audio_file:  # Use a with statement to ensure the file is closed.
+            with open(file_path, "rb") as audio_file:  #Use a with statement to ensure the file is closed.
                 files = {
                     "file": audio_file
                 }

@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Date conversion
- * Copyright (c) 人人开源 All rights reserved.
+ * Copyright (c) Renren Open Source. All rights reserved.
  * Website: https://www.renren.io
  */
 @Component

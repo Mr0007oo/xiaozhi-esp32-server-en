@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
 /**
  * Base DAO
- * Copyright (c) 人人开源 All rights reserved.
+ * Copyright (c) Renren Open Source. All rights reserved.
  * Website: https://www.renren.io
  */
 public interface BaseDao<T> extends BaseMapper<T> {

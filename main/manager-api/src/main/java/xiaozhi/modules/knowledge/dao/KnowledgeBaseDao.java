@@ -13,7 +13,7 @@ import xiaozhi.modules.knowledge.entity.KnowledgeBaseEntity;
 public interface KnowledgeBaseDao extends BaseDao<KnowledgeBaseEntity> {
 
     /**
-     * Delete plugin mapping records associated with the knowledge base ID.
+     * Delete plugin mapping records associated with the knowledge-base ID.
      * 
      * @param knowledgeBaseId knowledge base ID
      */

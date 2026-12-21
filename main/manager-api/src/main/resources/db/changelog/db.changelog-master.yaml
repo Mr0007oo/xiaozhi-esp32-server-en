@@ -1,6 +1,6 @@
-# 规范约定：
-# id生成根据时间时分，文件名对应id，常变数据可以根据模块命名自定义
-# 每次对数据表进行改动时，只允许新建新对changeSet，不允许对上一个changeSet配置及文件进行修改
+# Conventions:
+# Generate the ID from the date and time; use the filename as the ID, and volatile data may use a module-based custom name
+# For each data table change, only create a new changeSet; never modify the configuration or file of a previous changeSet
 databaseChangeLog:
   - changeSet:
       id: 202503141335

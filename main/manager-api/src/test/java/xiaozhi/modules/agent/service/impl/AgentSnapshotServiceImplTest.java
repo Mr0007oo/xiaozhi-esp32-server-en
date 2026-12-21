@@ -1237,8 +1237,8 @@ class AgentSnapshotServiceImplTest {
 
         ArgumentCaptor<AgentEntity> captor = ArgumentCaptor.forClass(AgentEntity.class);
         verify(agentDao).updateById(captor.capture());
-        // 清除必须以非null空列表落库：MyBatis-Plus 默认 NOT_NULL 更新策略下
-        // null 字段不进 SET 子句，DB 里的旧禁用集合会原样保留
+        // Clearing must persist a non-null empty list: under MyBatis-Plus's default NOT_NULL update strategy,
+        // null fields are excluded from the SET clause, so legacy disabled collections remain unchanged.
         assertEquals(List.of(), captor.getValue().getMcpEndpointDisabledTools());
     }
 
@@ -1533,7 +1533,7 @@ class AgentSnapshotServiceImplTest {
         restoredInfo.setMcpEndpointDisabledTools(List.of("emergency_call"));
         AgentSnapshotDataDTO currentData = snapshotData("current-name", "current-summary");
         currentData.setMcpEndpointDisabledTools(List.of("emergency_call"));
-        // 旧格式快照：未包含该字段（显式置 null，模拟解析缺键的旧 JSON）
+        // Legacy snapshot: field absent (explicitly set to null to simulate legacy JSON with no key)
         AgentSnapshotDataDTO targetData = snapshotData("target-name", "target-summary");
         targetData.setMcpEndpointDisabledTools(null);
         AgentSnapshotEntity target = snapshotEntity(targetId, agentId, 2, targetData);
@@ -1576,7 +1576,7 @@ class AgentSnapshotServiceImplTest {
         currentInfo.setMcpEndpointDisabledTools(List.of("emergency_call"));
         AgentSnapshotDataDTO currentData = snapshotData("current-name", "current-summary");
         currentData.setMcpEndpointDisabledTools(List.of("emergency_call"));
-        // 快照值为空列表 → 恢复后清除（null）
+        // Snapshot value is an empty list -> restore clears it (null)
         AgentSnapshotDataDTO targetData = snapshotData("target-name", "target-summary");
         targetData.setMcpEndpointDisabledTools(List.of());
         AgentSnapshotEntity target = snapshotEntity(targetId, agentId, 2, targetData);
@@ -2138,7 +2138,7 @@ class AgentSnapshotServiceImplTest {
         data.setAgentName(agentName);
         data.setSummaryMemory(summaryMemory);
         data.setChatHistoryConf(0);
-        // 与 buildSnapshotData 的“恒写非null”保持一致，否则状态 token 对不上
+        // Keep this consistent with buildSnapshotData's "always write non-null" behavior or state tokens will not match.
         data.setMcpEndpointDisabledTools(List.of());
         return data;
     }

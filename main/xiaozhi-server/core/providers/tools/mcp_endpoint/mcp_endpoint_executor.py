@@ -1,4 +1,4 @@
-"""MCP接入点工具执行器"""
+"""MCP endpoint tool executor"""
 
 from typing import Dict, Any, Optional
 from config.logger import setup_logging
@@ -14,12 +14,13 @@ logger = setup_logging()
 
 
 class MCPEndpointExecutor(ToolExecutor):
-    """MCP接入点工具执行器"""
+    """MCP endpoint tool executor"""
 
     def __init__(self, conn):
         self.conn = conn
-        # 按连接加载禁用集合；加载失败时对整个接入点来源 fail-closed，
-        # 不当作空集合放行（旧版管理端缺字段则按空集合兼容）。
+        # Load disabled tools for this connection. If loading fails, disable the
+        # entire endpoint rather than treating the policy as an empty set.
+        # Older management versions may omit the setting; that remains compatible.
         self._policy_failed = False
         try:
             self._disabled_tools = load_disabled_tools(getattr(conn, "config", None))
@@ -45,28 +46,28 @@ class MCPEndpointExecutor(ToolExecutor):
     async def execute(
         self, conn, tool_name: str, arguments: Dict[str, Any], speaker: Optional[SpeakerIdentification] = None
     ) -> ActionResponse:
-        """执行MCP接入点工具。speaker: 本轮说话人快照。"""
-        # 发送 tools/call 前再次检查：已禁用（含策略不可确认）则直接拦截
+        """Execute an MCP endpoint tool. speaker identifies the current speaker."""
+        # Send tools/call Previous recheck: disabled (including unverifiable strategy) directly intercept
         if self._is_disabled(tool_name):
             return ActionResponse(
                 action=Action.NOTFOUND,
-                response=f"工具 {tool_name} 已禁用，未发送调用",
+                response=f"Tool {tool_name} is disabled; no call was made",
             )
 
         if not hasattr(conn, "mcp_endpoint_client") or not conn.mcp_endpoint_client:
             return ActionResponse(
                 action=Action.ERROR,
-                response="MCP接入点客户端未初始化",
+                response="MCP endpoint client is not initialized",
             )
 
         if not await conn.mcp_endpoint_client.is_ready():
             return ActionResponse(
                 action=Action.ERROR,
-                response="MCP接入点客户端未准备就绪",
+                response="MCP endpoint client is not ready",
             )
 
         try:
-            # 转换参数为JSON字符串。说话人身份不写入参数，只放在 _meta。
+            # Convert parameters to JSON. Speaker identity is sent in _meta, not in the tool arguments.
             import json
 
             meta = None
@@ -77,7 +78,7 @@ class MCPEndpointExecutor(ToolExecutor):
 
             args_str = json.dumps(arguments) if arguments else "{}"
 
-            # 调用MCP接入点工具
+            # Call the MCP endpoint tool
             result = await call_mcp_endpoint_tool(
                 conn.mcp_endpoint_client, tool_name, args_str, meta=meta
             )
@@ -89,7 +90,7 @@ class MCPEndpointExecutor(ToolExecutor):
                 except Exception as e:
                     pass
 
-            # 视觉大模型不经过二次LLM处理
+            # The big visual model goes through twice.LLMProcess
             if (
                 resultJson is not None
                 and isinstance(resultJson, dict)
@@ -108,7 +109,7 @@ class MCPEndpointExecutor(ToolExecutor):
             return ActionResponse(action=Action.ERROR, response=str(e))
 
     def get_tools(self) -> Dict[str, ToolDefinition]:
-        """获取所有MCP接入点工具（不含已禁用项）"""
+        """Get all enabled MCP endpoint tools"""
         if (
             not hasattr(self.conn, "mcp_endpoint_client")
             or not self.conn.mcp_endpoint_client
@@ -130,7 +131,7 @@ class MCPEndpointExecutor(ToolExecutor):
         return tools
 
     def has_tool(self, tool_name: str) -> bool:
-        """检查是否有指定的MCP接入点工具（已禁用视为不可用）"""
+        """Check whether an MCP endpoint tool exists and is enabled"""
         if (
             not hasattr(self.conn, "mcp_endpoint_client")
             or not self.conn.mcp_endpoint_client

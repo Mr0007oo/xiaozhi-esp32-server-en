@@ -14,12 +14,9 @@ services:
         condition: service_healthy
     environment:
       TZ: ${TZ:-UTC}
-    ports:
-      - "${SERVER_WS_PORT:-8000}:8000"
-      - "${SERVER_HTTP_PORT:-8003}:8003"
     volumes:
       - ./data:/opt/xiaozhi-esp32-server/data
-      - ./models:/opt/xiaozhi-esp32-server/models:ro
+      - ./main/xiaozhi-server/models:/opt/xiaozhi-esp32-server/models:ro
 
   web:
     image: ghcr.io/mr0007oo/xiaozhi-esp32-server-en:web_latest

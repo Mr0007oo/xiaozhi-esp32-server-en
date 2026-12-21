@@ -1,4 +1,4 @@
-"""统一工具处理器"""
+"""Unified tool processor"""
 
 import json
 from typing import Dict, List, Any, Optional
@@ -17,24 +17,24 @@ from core.handle.sendAudioHandle import send_display_message
 
 
 class UnifiedToolHandler:
-    """统一工具处理器"""
+    """Unified tool processor"""
 
     def __init__(self, conn):
         self.conn = conn
         self.config = conn.config
         self.logger = setup_logging()
 
-        # 创建工具管理器
+        # Create Tool Manager
         self.tool_manager = ToolManager(conn)
 
-        # 创建各类执行器
+        # Create a variety of implementers
         self.server_plugin_executor = ServerPluginExecutor(conn)
         self.server_mcp_executor = ServerMCPExecutor(conn)
         self.device_iot_executor = DeviceIoTExecutor(conn)
         self.device_mcp_executor = DeviceMCPExecutor(conn)
         self.mcp_endpoint_executor = MCPEndpointExecutor(conn)
 
-        # 注册执行器
+        # Register Executor
         self.tool_manager.register_executor(
             ToolType.SERVER_PLUGIN, self.server_plugin_executor
         )
@@ -51,39 +51,39 @@ class UnifiedToolHandler:
             ToolType.MCP_ENDPOINT, self.mcp_endpoint_executor
         )
 
-        # 初始化标志
+        # Initialization sign
         self.finish_init = False
 
     async def _initialize(self):
-        """异步初始化"""
+        """Initiation of step"""
         try:
-            # 自动导入插件模块
+            # Auto-import plugin module
             auto_import_modules("plugins_func.functions")
 
-            # 初始化服务端MCP
+            # Initialize ServiceMCP
             await self.server_mcp_executor.initialize()
 
-            # 初始化MCP接入点
+            # Initialize the MCP endpoint
             await self._initialize_mcp_endpoint()
 
-            # 初始化Home Assistant（如果需要）
+            # InitializeHome Assistant（(if required)
             self._initialize_home_assistant()
 
             self.finish_init = True
-            self.logger.debug("统一工具处理器初始化完成")
+            self.logger.debug("Initiation of unified tool processor completed")
 
-            # 输出当前支持的所有工具列表
+            # Output list of all currently supported tools
             self.current_support_functions()
 
         except Exception as e:
-            self.logger.error(f"统一工具处理器初始化失败: {e}")
+            self.logger.error(f"Initiation of unified tool processor failed: {e}")
 
     async def _initialize_mcp_endpoint(self):
-        """初始化MCP接入点"""
+        """Initialize the MCP endpoint"""
         try:
             from .mcp_endpoint import connect_mcp_endpoint
 
-            # 从配置中获取MCP接入点URL
+            # Get the MCP endpoint URL from configuration
             mcp_endpoint_url = self.config.get("mcp_endpoint", "")
 
             if (
@@ -91,57 +91,57 @@ class UnifiedToolHandler:
                 and "你的" not in mcp_endpoint_url
                 and mcp_endpoint_url != "null"
             ):
-                self.logger.info(f"正在初始化MCP接入点: {mcp_endpoint_url}")
+                self.logger.info(f"Initializing MCP endpoint: {mcp_endpoint_url}")
                 mcp_endpoint_client = await connect_mcp_endpoint(
                     mcp_endpoint_url, self.conn
                 )
 
                 if mcp_endpoint_client:
-                    # 将MCP接入点客户端保存到连接对象中
+                    # Store the MCP endpoint client on the connection object
                     self.conn.mcp_endpoint_client = mcp_endpoint_client
-                    self.logger.info("MCP接入点初始化成功")
+                    self.logger.info("MCP endpoint initialized successfully")
                 else:
-                    self.logger.warning("MCP接入点初始化失败")
+                    self.logger.warning("MCPInitialization of endpoints failed")
 
         except Exception as e:
-            self.logger.error(f"初始化MCP接入点失败: {e}")
+            self.logger.error(f"Failed to initialize the MCP endpoint: {e}")
 
     def _initialize_home_assistant(self):
-        """初始化Home Assistant提示词"""
+        """InitializeHome AssistantPhrasing"""
         try:
             from plugins_func.functions.hass_init import append_devices_to_prompt
 
             append_devices_to_prompt(self.conn)
         except ImportError:
-            pass  # 忽略导入错误
+            pass  #Ignore import error
         except Exception as e:
-            self.logger.error(f"初始化Home Assistant失败: {e}")
+            self.logger.error(f"InitializeHome AssistantFailed: {e}")
 
     def get_functions(self) -> List[Dict[str, Any]]:
-        """获取所有工具的函数描述"""
+        """Function description for getting all tools"""
         return self.tool_manager.get_function_descriptions()
 
     def current_support_functions(self) -> List[str]:
-        """获取当前支持的函数名称列表"""
+        """List of functions to get current support"""
         func_names = self.tool_manager.get_supported_tool_names()
-        self.logger.info(f"当前支持的函数列表: {func_names}")
+        self.logger.info(f"List of currently supported functions: {func_names}")
         return func_names
 
     def upload_functions_desc(self):
-        """刷新函数描述列表"""
+        """Refresh Function Description List"""
         self.tool_manager.refresh_tools()
-        self.logger.info("函数描述列表已刷新")
+        self.logger.info("Function description list refreshed")
 
     def has_tool(self, tool_name: str) -> bool:
-        """检查是否有指定工具"""
+        """Check for specified tools"""
         return self.tool_manager.has_tool(tool_name)
 
     async def handle_llm_function_call(
         self, conn, function_call_data: Dict[str, Any], speaker=None
     ) -> Optional[ActionResponse]:
-        """处理LLM函数调用。speaker: 本轮说话人快照。"""
+        """ProcessLLMfunction.speaker: This round of people talking."""
         try:
-            # 处理多函数调用
+            # Process multifunctional calls
             if "function_calls" in function_call_data:
                 responses = []
                 for call in function_call_data["function_calls"]:
@@ -151,50 +151,50 @@ class UnifiedToolHandler:
                     responses.append(result)
                 return self._combine_responses(responses)
 
-            # 处理单函数调用
+            # Process a single function call
             function_name = function_call_data["name"]
             arguments = function_call_data.get("arguments", {})
 
-            # 如果arguments是字符串，尝试解析为JSON
+            # IfargumentsIt's a string. Try to resolve toJSON
             if isinstance(arguments, str):
                 try:
                     arguments = json.loads(arguments) if arguments else {}
                 except json.JSONDecodeError:
-                    self.logger.error(f"无法解析函数参数: {arguments}")
+                    self.logger.error(f"Could not parse function parameters: {arguments}")
                     return ActionResponse(
                         action=Action.ERROR,
-                        response="无法解析函数参数",
+                        response="Could not parse function parameters",
                     )
 
-            self.logger.debug(f"调用函数: {function_name}, 参数: {arguments}")
+            self.logger.debug(f"Call Functions: {function_name}, Parameters: {arguments}")
 
-            # 发送工具调用显示消息到设备
+            # Send Tool Call Display to Device
             try:
                 await send_display_message(self.conn, f"% {function_name}")
             except Exception as e:
-                self.logger.warning(f"发送工具调用显示消息失败: {e}")
+                self.logger.warning(f"Could not close temporary folder: %s: {e}")
 
-            # 执行工具调用
+            # Execute Tool Call
             result = await self.tool_manager.execute_tool(
                 function_name, arguments, speaker=speaker
             )
             return result
 
         except Exception as e:
-            self.logger.error(f"处理function call错误: {e}")
+            self.logger.error(f"Error processing function call: {e}")
             return ActionResponse(action=Action.ERROR, response=str(e))
 
     def _combine_responses(self, responses: List[ActionResponse]) -> ActionResponse:
-        """合并多个函数调用的响应"""
+        """Merge multiple function call responses"""
         if not responses:
-            return ActionResponse(action=Action.NONE, response="无响应")
+            return ActionResponse(action=Action.NONE, response="No response")
 
-        # 如果有任何错误，返回第一个错误
+        # If there is any error, return the first error
         for response in responses:
             if response.action == Action.ERROR:
                 return response
 
-        # 合并所有成功的响应
+        # Merge all successful responses
         contents = []
         responses_text = []
 
@@ -204,7 +204,7 @@ class UnifiedToolHandler:
             if response.response:
                 responses_text.append(response.response)
 
-        # 确定最终的动作类型
+        # Determine final action type
         final_action = Action.RESPONSE
         for response in responses:
             if response.action == Action.REQLLM:
@@ -218,27 +218,27 @@ class UnifiedToolHandler:
         )
 
     async def register_iot_tools(self, descriptors: List[Dict[str, Any]]):
-        """注册IoT设备工具"""
+        """RegistrationIoTDevice Tool"""
         self.device_iot_executor.register_iot_tools(descriptors)
         self.tool_manager.refresh_tools()
-        self.logger.info(f"注册了{len(descriptors)}个IoT设备的工具")
+        self.logger.info(f"Registered.{len(descriptors)}individualIoTTools for equipment")
 
     def get_tool_statistics(self) -> Dict[str, int]:
-        """获取工具统计信息"""
+        """Access to tool statistics"""
         return self.tool_manager.get_tool_statistics()
 
     async def cleanup(self):
-        """清理资源"""
+        """Clearing resources"""
         try:
             await self.server_mcp_executor.cleanup()
 
-            # 清理MCP接入点连接
+            # Clear the MCP endpoint connection
             if (
                 hasattr(self.conn, "mcp_endpoint_client")
                 and self.conn.mcp_endpoint_client
             ):
                 await self.conn.mcp_endpoint_client.close()
 
-            self.logger.info("工具处理器清理完成")
+            self.logger.info("Toolprocessor cleanup completed")
         except Exception as e:
-            self.logger.error(f"工具处理器清理失败: {e}")
+            self.logger.error(f"Toolprocessor cleanup failed: {e}")

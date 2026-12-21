@@ -5,7 +5,7 @@ import org.springframework.context.i18n.LocaleContextHolder;
 
 /**
  * Internationalization
- * Copyright (c) 人人开源 All rights reserved.
+ * Copyright (c) Renren Open Source. All rights reserved.
  * Website: https://www.renren.io
  */
 public class MessageUtils {

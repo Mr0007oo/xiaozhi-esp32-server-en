@@ -48,7 +48,7 @@ public class AgentUpdateDTO implements Serializable {
     @Schema(description = "Voice ID", example = "voice_02", nullable = true)
     private String ttsVoiceId;
 
-    @Schema(description = "Voice language", example = "Mandarin", nullable = true)
+    @Schema(description = "Voice language", example = "普通话", nullable = true)
     private String ttsLanguage;
 
     @Schema(description = "TTS volume", example = "50", nullable = true)

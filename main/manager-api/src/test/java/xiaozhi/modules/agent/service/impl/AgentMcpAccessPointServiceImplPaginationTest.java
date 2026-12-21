@@ -32,7 +32,7 @@ class AgentMcpAccessPointServiceImplPaginationTest {
     private static final String ENDLESS_PAGE =
             "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"tools\":[{\"name\":\"alpha\"}],\"nextCursor\":\"same\"}}";
 
-    /** 脚本化假接入点：按发送的 JSON-RPC 请求回放响应，并记录全部发送内容 */
+    /** Scripted mock access point: replay responses by sent JSON-RPC request and record all sent content */
     private static final class ScriptedEndpoint {
         final List<String> sent = new ArrayList<>();
         final Queue<String> pending = new LinkedList<>();
@@ -104,7 +104,7 @@ class AgentMcpAccessPointServiceImplPaginationTest {
 
         assertEquals(List.of("alpha", "beta", "gamma"), tools);
         assertEquals(2, endpoint.toolsListCount());
-        // 第二次请求必须携带服务端返回的 cursor
+        // The second request must carry the cursor returned by the server
         assertEquals(true, endpoint.sent.stream()
                 .filter(m -> m.contains("\"method\":\"tools/list\""))
                 .allMatch(m -> !m.contains("\"cursor\"") || m.contains("c1")));

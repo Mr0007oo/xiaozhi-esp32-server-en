@@ -4,7 +4,7 @@ import xiaozhi.common.utils.MessageUtils;
 
 /**
  * Custom exception
- * Copyright (c) 人人开源 All rights reserved.
+ * Copyright (c) Renren Open Source. All rights reserved.
  * Website: https://www.renren.io
  */
 public class RenException extends RuntimeException {

@@ -13,17 +13,17 @@ class MCPClient:
     """Device-side MCP client for managing MCP state and tools."""
 
     def __init__(self):
-        self.tools = {}  # sanitized_name -> tool_data
+        self.tools = {}  #sanitized_name -> tool_data
         self.name_mapping = {}
         self.ready = False
-        self.call_results = {}  # To store Futures for tool call responses
+        self.call_results = {}  #To store Futures for tool call responses
         # Handshake hardcodes id=1 (initialize) and id=2 (tools/list) in mcp_handler.
         # JSON-RPC 2.0 forbids reusing request ids on the same connection, and
         # compliant device MCP servers reject tools/call with id 1/2 (see #3461).
         # Official protocol sequence expects the first tools/call to use id=3.
         self.next_id = 3
         self.lock = asyncio.Lock()
-        self._cached_available_tools = None  # Cache for get_available_tools
+        self._cached_available_tools = None  #Cache for get_available_tools
 
     def has_tool(self, name: str) -> bool:
         return name in self.tools
@@ -47,7 +47,7 @@ class MCPClient:
             }
             result.append({"type": "function", "function": function_def})
 
-        self._cached_available_tools = result  # Store the generated list in cache
+        self._cached_available_tools = result  #Store the generated list in cache
         return result
 
     async def is_ready(self) -> bool:
@@ -64,7 +64,7 @@ class MCPClient:
             self.tools[sanitized_name] = tool_data
             self.name_mapping[sanitized_name] = tool_data["name"]
             self._cached_available_tools = (
-                None  # Invalidate the cache when a tool is added
+                None  #Invalidate the cache when a tool is added
             )
 
     async def get_next_id(self) -> int:

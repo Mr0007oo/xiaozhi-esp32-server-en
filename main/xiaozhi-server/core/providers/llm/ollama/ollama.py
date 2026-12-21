@@ -14,11 +14,11 @@ class LLMProvider(LLMProviderBase):
         self.base_url = (
             str(config.get("base_url") or "").strip() or "http://localhost:11434"
         ).rstrip("/")
-        # 兼容处理用户输入完整端点的情况
+        # Compatibility to process user input of full endpoints
         if self.base_url.endswith("/chat/completions"):
             self.base_url = self.base_url[:-len("/chat/completions")].rstrip("/")
         # Initialize OpenAI client with Ollama base URL
-        # 纯主机地址补/v1（Ollama默认约定）；带路径的地址尊重用户输入，不再改写
+        # Pure Host Address Supplement/v1（OllamaDefault engagement; address with path respects user input, no longer rewrite
         if not urlsplit(self.base_url).path.strip("/"):
             self.base_url = f"{self.base_url}/v1"
 
@@ -27,33 +27,33 @@ class LLMProvider(LLMProviderBase):
             api_key=config.get("api_key") or "ollama",
         )
 
-        # 检查是否是qwen3模型
+        # Check it out.qwen3Model
         self.is_qwen3 = self.model_name and self.model_name.lower().startswith("qwen3")
 
     def response(self, session_id, dialogue, **kwargs):
-        # 如果是qwen3模型，在用户最后一条消息中添加/no_think指令
+        # Ifqwen3Model, add to user's last message/no_thinkCommand
         if self.is_qwen3:
-            # 复制对话列表，避免修改原始对话
+            # Copy the dialogue list to avoid modifying the original dialogue
             dialogue_copy = dialogue.copy()
 
-            # 找到最后一条用户消息
+            # Found Last User Message
             for i in range(len(dialogue_copy) - 1, -1, -1):
                 if dialogue_copy[i]["role"] == "user":
-                    # 在用户消息前添加/no_think指令
+                    # Add Before User Message/no_thinkCommand
                     dialogue_copy[i]["content"] = (
                         "/no_think " + dialogue_copy[i]["content"]
                     )
-                    logger.bind(tag=TAG).debug(f"为qwen3模型添加/no_think指令")
+                    logger.bind(tag=TAG).debug(f"Yesqwen3Model Add/no_thinkCommand")
                     break
 
-            # 使用修改后的对话
+            # Use modified dialogue
             dialogue = dialogue_copy
 
         responses = self.client.chat.completions.create(
             model=self.model_name, messages=dialogue, stream=True
         )
         is_active = True
-        # 用于处理跨chunk的标签
+        # Used to process crosschunkTabs
         buffer = ""
 
         try:
@@ -67,30 +67,30 @@ class LLMProvider(LLMProviderBase):
                     content = delta.content if hasattr(delta, "content") else ""
 
                     if content:
-                        # 将内容添加到缓冲区
+                        # Add content to buffer
                         buffer += content
 
-                        # 处理缓冲区中的标签
+                        # Handle tags in the buffer zone
                         while "<think>" in buffer and "</think>" in buffer:
-                            # 找到完整的<think></think>标签并移除
+                            # Find Full<think></think>Tab and Remove
                             pre = buffer.split("<think>", 1)[0]
                             post = buffer.split("</think>", 1)[1]
                             buffer = pre + post
 
-                        # 处理只有开始标签的情况
+                        # Address only start labels
                         if "<think>" in buffer:
                             is_active = False
                             buffer = buffer.split("<think>", 1)[0]
 
-                        # 处理只有结束标签的情况
+                        # Deal with end labels only
                         if "</think>" in buffer:
                             is_active = True
                             buffer = buffer.split("</think>", 1)[1]
 
-                        # 如果当前处于活动状态且缓冲区有内容，则输出
+                        # If currently active and contained in the buffer zone, output
                         if is_active and buffer:
                             yield buffer
-                            buffer = ""  # 清空缓冲区
+                            buffer = ""  #Empty the buffer zone
 
                 except Exception as e:
                     logger.bind(tag=TAG).error(f"Error processing chunk: {e}")
@@ -98,22 +98,22 @@ class LLMProvider(LLMProviderBase):
             responses.close()
 
     def response_with_functions(self, session_id, dialogue, functions=None):
-        # 如果是qwen3模型，在用户最后一条消息中添加/no_think指令
+        # Ifqwen3Model, add to user's last message/no_thinkCommand
         if self.is_qwen3:
-            # 复制对话列表，避免修改原始对话
+            # Copy the dialogue list to avoid modifying the original dialogue
             dialogue_copy = dialogue.copy()
 
-            # 找到最后一条用户消息
+            # Found Last User Message
             for i in range(len(dialogue_copy) - 1, -1, -1):
                 if dialogue_copy[i]["role"] == "user":
-                    # 在用户消息前添加/no_think指令
+                    # Add Before User Message/no_thinkCommand
                     dialogue_copy[i]["content"] = (
                         "/no_think " + dialogue_copy[i]["content"]
                     )
-                    logger.bind(tag=TAG).debug(f"为qwen3模型添加/no_think指令")
+                    logger.bind(tag=TAG).debug(f"Yesqwen3Model Add/no_thinkCommand")
                     break
 
-            # 使用修改后的对话
+            # Use modified dialogue
             dialogue = dialogue_copy
 
         stream = self.client.chat.completions.create(
@@ -139,37 +139,37 @@ class LLMProvider(LLMProviderBase):
                         delta.tool_calls if hasattr(delta, "tool_calls") else None
                     )
 
-                    # 如果是工具调用，直接传递
+                    # If it's a tool call, pass it directly.
                     if tool_calls:
                         yield None, tool_calls
                         continue
 
-                    # 处理文本内容
+                    # Processing text contents
                     if content:
-                        # 将内容添加到缓冲区
+                        # Add content to buffer
                         buffer += content
 
-                        # 处理缓冲区中的标签
+                        # Handle tags in the buffer zone
                         while "<think>" in buffer and "</think>" in buffer:
-                            # 找到完整的<think></think>标签并移除
+                            # Find Full<think></think>Tab and Remove
                             pre = buffer.split("<think>", 1)[0]
                             post = buffer.split("</think>", 1)[1]
                             buffer = pre + post
 
-                        # 处理只有开始标签的情况
+                        # Address only start labels
                         if "<think>" in buffer:
                             is_active = False
                             buffer = buffer.split("<think>", 1)[0]
 
-                        # 处理只有结束标签的情况
+                        # Deal with end labels only
                         if "</think>" in buffer:
                             is_active = True
                             buffer = buffer.split("</think>", 1)[1]
 
-                        # 如果当前处于活动状态且缓冲区有内容，则输出
+                        # If currently active and contained in the buffer zone, output
                         if is_active and buffer:
                             yield buffer, None
-                            buffer = ""  # 清空缓冲区
+                            buffer = ""  #Empty the buffer zone
                 except Exception as e:
                     logger.bind(tag=TAG).error(f"Error processing function chunk: {e}")
                     continue

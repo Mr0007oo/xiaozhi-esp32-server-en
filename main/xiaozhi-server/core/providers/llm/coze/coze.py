@@ -9,7 +9,7 @@ from cozepy import (
     TokenAuth,
     Message,
     ChatEventType,
-)  # noqa
+)  #noqa
 from core.providers.llm.system_prompt import get_system_prompt_for_function
 from core.utils.util import check_model_key
 
@@ -22,7 +22,7 @@ class LLMProvider(LLMProviderBase):
         self.personal_access_token = config.get("personal_access_token")
         self.bot_id = str(config.get("bot_id"))
         self.user_id = str(config.get("user_id"))
-        self.session_conversation_map = {}  # Maps session_id to conversation_id
+        self.session_conversation_map = {}  #Maps session_id to conversation_id
         model_key_msg = check_model_key("CozeLLM", self.personal_access_token)
         if model_key_msg:
             logger.bind(tag=TAG).error(model_key_msg)
@@ -40,7 +40,7 @@ class LLMProvider(LLMProviderBase):
         if not conversation_id:
             conversation = coze.conversations.create(messages=[])
             conversation_id = conversation.id
-            self.session_conversation_map[session_id] = conversation_id  # Update the mapping
+            self.session_conversation_map[session_id] = conversation_id  #Update the mapping
 
         for event in coze.chat.stream(
             bot_id=self.bot_id,

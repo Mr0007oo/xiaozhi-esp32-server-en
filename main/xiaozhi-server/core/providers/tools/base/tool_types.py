@@ -1,4 +1,4 @@
-"""工具系统的类型定义"""
+"""Type definition of tool system"""
 
 from enum import Enum
 
@@ -8,20 +8,20 @@ from plugins_func.register import Action
 
 
 class ToolType(Enum):
-    """工具类型枚举"""
+    """Tool type count"""
 
-    SERVER_PLUGIN = "server_plugin"  # 服务端插件
-    SERVER_MCP = "server_mcp"  # 服务端MCP
-    DEVICE_IOT = "device_iot"  # 设备端IoT
-    DEVICE_MCP = "device_mcp"  # 设备端MCP
-    MCP_ENDPOINT = "mcp_endpoint"  # MCP接入点
+    SERVER_PLUGIN = "server_plugin"  #Service Plugin
+    SERVER_MCP = "server_mcp"  #ServiceMCP
+    DEVICE_IOT = "device_iot"  #Device EndIoT
+    DEVICE_MCP = "device_mcp"  #Device EndMCP
+    MCP_ENDPOINT = "mcp_endpoint"  # MCP endpoint tools
 
 
 @dataclass
 class ToolDefinition:
-    """工具定义"""
+    """Tool Definition"""
 
-    name: str  # 工具名称
-    description: Dict[str, Any]  # 工具描述（OpenAI函数调用格式）
-    tool_type: ToolType  # 工具类型
-    parameters: Optional[Dict[str, Any]] = None  # 额外参数
+    name: str  #Tool Name
+    description: Dict[str, Any]  #Tool DescriptionOpenAIFunction Call Format)
+    tool_type: ToolType  #Tool Type
+    parameters: Optional[Dict[str, Any]] = None  #Additional parameters

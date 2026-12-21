@@ -9,7 +9,7 @@ import xiaozhi.modules.sys.dto.SysUserDTO;
 
 /**
  * User token
- * Copyright (c) 人人开源 All rights reserved.
+ * Copyright (c) Renren Open Source. All rights reserved.
  * Website: https://www.renren.io
  */
 public interface SysUserTokenService extends BaseService<SysUserTokenEntity> {

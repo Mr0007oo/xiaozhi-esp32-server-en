@@ -149,7 +149,7 @@ class KnowledgeRetrievalPermissionTest {
         stubDatasets(List.of(dataset("current", 1L, "model")));
         stubConfig("model", BASE_URL, "key");
         when(documentDao.selectList(any())).thenReturn(List.of());
-        // 影子表未同步不等于越权，不能报 NO_PERMISSION
+        // An unsynchronized shadow table is not unauthorized access and must not report NO_PERMISSION
         assertCode(ErrorCode.PARAM_VALIDATE_FAILED, req);
     }
 
@@ -170,7 +170,7 @@ class KnowledgeRetrievalPermissionTest {
     }
 
     /**
-     * 断言发给适配器的 ID 与预期一致。
+     * Assert that IDs sent to the adapter match the expected IDs.
      */
     private void assertAdapterReceives(RetrievalDTO.TestReq req, List<String> expectedDatasetIds,
             List<String> expectedDocumentIds) {

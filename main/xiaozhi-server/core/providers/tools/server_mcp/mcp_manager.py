@@ -1,4 +1,4 @@
-"""服务端MCP管理器"""
+"""ServiceMCPManager"""
 
 import asyncio
 import hashlib
@@ -18,10 +18,10 @@ logger = setup_logging()
 
 
 class ServerMCPManager:
-    """管理多个服务端MCP服务的集中管理器"""
+    """Manage multiple serverMCPCentral Manager for Services"""
 
     def __init__(self, conn) -> None:
-        """初始化MCP管理器"""
+        """InitializeMCPManager"""
         self.conn = conn
         self.config_path = settings_path()
         self.clients: Dict[str, ServerMCPClient] = {}
@@ -40,7 +40,7 @@ class ServerMCPManager:
         self._init_lock = asyncio.Lock()
 
     def load_config(self) -> Dict[str, Any]:
-        """加载MCP服务配置"""
+        """LoadMCPService Configuration"""
         try:
             return read_servers(self.config_path)
         except Exception as e:
@@ -50,16 +50,16 @@ class ServerMCPManager:
             return {}
 
     async def _init_server(self, name: str, srv_config: Dict[str, Any]):
-        """初始化单个MCP服务"""
+        """Initialize IndividualMCPServices"""
         client = None
         try:
-            # 初始化服务端MCP客户端
-            logger.bind(tag=TAG).info(f"初始化服务端MCP客户端: {name}")
+            # Initialize ServiceMCPClient
+            logger.bind(tag=TAG).info(f"Initialize ServiceMCPClient: {name}")
             client = ServerMCPClient(srv_config)
-            # 设置超时时间10秒
+            # Set Timeout10sec
             await asyncio.wait_for(client.initialize(logging_callback=self.logging_callback), timeout=10)
 
-            # 使用锁保护共享状态的修改
+            # Use lock to protect changes in sharing status
             async with self._init_lock:
                 self.clients[name] = client
 
@@ -77,7 +77,7 @@ class ServerMCPManager:
                 await client.cleanup()
 
     async def initialize_servers(self) -> None:
-        """初始化所有MCP服务"""
+        """Initialize AllMCPServices"""
         if self._disabled is None:
             return
         config = self.load_config()
@@ -95,15 +95,15 @@ class ServerMCPManager:
             await asyncio.gather(*tasks)
         self._index_tools()
 
-        # 输出当前支持的服务端MCP工具列表
+        # Output current supported serverMCPTool List
         if hasattr(self.conn, "func_handler") and self.conn.func_handler:
-            # 刷新工具缓存以确保服务端MCP工具被正确加载
+            # Refresh tool cache to ensure serviceMCPTools are loaded correctly
             if hasattr(self.conn.func_handler, "tool_manager"):
                 self.conn.func_handler.tool_manager.refresh_tools()
             self.conn.func_handler.current_support_functions()
 
     def _index_tools(self):
-        # 先分配名称再过滤：勾选变化不能把一个已有名称路由到另一个服务。
+        # Allocation of names before filtering: Checking for changes cannot route one existing name to another.
         entries = {(server, tool.name): tool for server, client in self.clients.items() for tool in client.tools}
         counts = Counter(sanitize_tool_name(raw) for _, raw in entries)
         reserved = set(counts)
@@ -133,7 +133,7 @@ class ServerMCPManager:
                    if route and route[0] == server and route[1] not in names}
         if not removed:
             return
-        # 本连接内保留已撤回的别名，不让旧请求重新解析到其他工具。
+        # This connection retains the withdrawn aliases and does not allow old requests to be resolved to other tools.
         for alias in removed:
             self._routes[alias] = None
         self.tools = [tool for tool in self.tools if tool['function']['name'] not in removed]
@@ -156,60 +156,60 @@ class ServerMCPManager:
         return self._route(tool_name) is not None
 
     async def execute_tool(self, tool_name: str, arguments: Dict[str, Any]) -> Any:
-        """执行工具调用，失败时会尝试重新连接"""
-        logger.bind(tag=TAG).info(f"执行服务端MCP工具 {tool_name}，参数: {arguments}")
+        """Execute a tool call and try to reconnect when it fails"""
+        logger.bind(tag=TAG).info(f"Execute ServiceMCPTools {tool_name}, Parameters: {arguments}")
 
-        max_retries = 3  # 最大重试次数
-        retry_interval = 2  # 重试间隔(秒)
+        max_retries = 3  #Maximum number of retries
+        retry_interval = 2  #Retry interval(sec)
 
         target = self._route(tool_name)
         if target is None:
-            raise ValueError(f"共享MCP工具 {tool_name} 不可用")
+            raise ValueError(f"ShareMCPTools {tool_name} Not Available")
         client_name, raw_name = target
         target_client = self.clients[client_name]
 
-        # 带重试机制的工具调用
+        # Tool Call with Retest Mechanism
         for attempt in range(max_retries):
             if self._route(tool_name) != target:
-                raise ValueError(f"共享MCP工具 {tool_name} 不可用")
+                raise ValueError(f"ShareMCPTools {tool_name} Not Available")
             try:
                 return await target_client.call_tool(raw_name, arguments, progress_callback=self.progress_callback)
             except Exception as e:
-                # 最后一次尝试失败时直接抛出异常
+                # When the last attempt failed, the anomaly was dropped.
                 if attempt == max_retries - 1:
                     raise
 
                 logger.bind(tag=TAG).warning(
-                    f"执行工具 {tool_name} 失败 (尝试 {attempt+1}/{max_retries}): {e}"
+                    f"Implementation tool {tool_name} Failed (Try {attempt+1}/{max_retries}): {e}"
                 )
 
-                # 尝试重新连接
+                # Try to reconnect
                 logger.bind(tag=TAG).info(
-                    f"重试前尝试重新连接 MCP 客户端 {client_name}"
+                    f"Try reconnect before retrying MCP Client {client_name}"
                 )
                 try:
-                    # 关闭旧的连接
+                    # Close old connection
                     await target_client.cleanup()
 
-                    # 重新初始化客户端
+                    # Reinitiate client
                     config = self.load_config()
                     if client_name in config:
                         client = ServerMCPClient(config[client_name])
                         try:
-                            # 与首次初始化一致，避免翻页卡住时挂死重试路径
+                            # In line with initialization to avoid strangulation of retry paths when pages are stuck
                             await asyncio.wait_for(
                                 client.initialize(logging_callback=self.logging_callback),
                                 timeout=10,
                             )
                         except Exception:
-                            # 失败时关掉刚建的 client，否则 worker 与 stdio 子进程无人回收
+                            # Turn off the new one when it failed. client, Otherwise... worker with stdio No subprocesses recovered
                             await client.cleanup()
                             raise
                         self.clients[client_name] = client
                         self._prune_withdrawn_tools(client_name, client)
                         target_client = client
                         logger.bind(tag=TAG).info(
-                            f"成功重新连接 MCP 客户端: {client_name}"
+                            f"Reconnect successfully MCP Client: {client_name}"
                         )
                     else:
                         logger.bind(tag=TAG).error(
@@ -220,21 +220,21 @@ class ServerMCPManager:
                         f"Failed to reconnect MCP client {client_name}: {reconnect_error}"
                     )
 
-                # 等待一段时间再重试
+                # Wait a while to try again.
                 await asyncio.sleep(retry_interval)
 
     async def cleanup_all(self) -> None:
-        """关闭所有 MCP客户端"""
+        """Close All MCPClient"""
         for name, client in list(self.clients.items()):
             try:
                 if hasattr(client, "cleanup"):
                     await asyncio.wait_for(client.cleanup(), timeout=20)
-                logger.bind(tag=TAG).info(f"服务端MCP客户端已关闭: {name}")
+                logger.bind(tag=TAG).info(f"ServiceMCPClient closed: {name}")
             except (asyncio.TimeoutError, Exception) as e:
-                logger.bind(tag=TAG).error(f"关闭服务端MCP客户端 {name} 时出错: {e}")
+                logger.bind(tag=TAG).error(f"Close ServiceMCPClient {name} Error: {e}")
         self.clients.clear()
 
-    # 可选回调方法
+    # Optional Return Method
 
     async def logging_callback(self, params: LoggingMessageNotificationParams):
         logger.bind(tag=TAG).info(f"[Server Log - {params.level.upper()}] {params.data}")

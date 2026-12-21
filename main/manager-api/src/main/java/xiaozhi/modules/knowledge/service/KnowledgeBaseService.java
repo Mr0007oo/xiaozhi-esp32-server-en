@@ -80,7 +80,7 @@ public interface KnowledgeBaseService extends BaseService<KnowledgeBaseEntity> {
     Map<String, Object> getRAGConfig(String ragModelId);
 
     /**
-     * Get the RAG configuration associated with a knowledge base ID.
+     * Get the RAG configuration associated with a knowledge-base ID.
      * 
      * @param datasetId knowledge base ID
      * @return RAG configuration

@@ -1,23 +1,23 @@
 import datetime
 from typing import Dict, Tuple
 
-# 全局字典，用于存储每个设备的每日输出字数
+# Global Dictionary to store the daily output of each device
 _device_daily_output: Dict[Tuple[str, datetime.date], int] = {}
-# 记录最后一次检查的日期
+# Record date of last check
 _last_check_date: datetime.date = None
 
 
 def reset_device_output():
     """
-    重置所有设备的每日输出字数
-    每天0点调用此函数
+    Reset the daily output of all devices
+    Chile0Click on this function
     """
     _device_daily_output.clear()
 
 
 def get_device_output(device_id: str) -> int:
     """
-    获取设备当日的输出字数
+    Output number of words on the day the device is acquired
     """
     current_date = datetime.datetime.now().date()
     return _device_daily_output.get((device_id, current_date), 0)
@@ -25,12 +25,12 @@ def get_device_output(device_id: str) -> int:
 
 def add_device_output(device_id: str, char_count: int):
     """
-    增加设备的输出字数
+    Increase number of output words for devices
     """
     current_date = datetime.datetime.now().date()
     global _last_check_date
 
-    # 如果是第一次调用或者日期发生变化，清空计数器
+    # If the first call or date changes, empty the counter
     if _last_check_date is None or _last_check_date != current_date:
         _device_daily_output.clear()
         _last_check_date = current_date
@@ -41,8 +41,8 @@ def add_device_output(device_id: str, char_count: int):
 
 def check_device_output_limit(device_id: str, max_output_size: int) -> bool:
     """
-    检查设备是否超过输出限制
-    :return: True 如果超过限制，False 如果未超过
+    Check if the device exceeds the output limit
+    :return: True If the limit is exceeded,False If not exceeded
     """
     if not device_id:
         return False

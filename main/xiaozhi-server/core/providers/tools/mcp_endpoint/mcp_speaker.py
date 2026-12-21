@@ -1,7 +1,7 @@
-"""把已识别的说话人附到 MCP 接入点 tools/call 上。
+"""Attach speaker identification to MCP endpoint tool calls.
 
-工具参数保持模型给出的原样。身份放在 MCP 的 params._meta 里，
-接入点上的服务可以读取，不读的服务按协议忽略。
+Tool parameters remain as given in the model. Identified. MCP Yes. params._meta Lee,
+The service on the endpoint is readable and the non-reading service is ignored by agreement.
 """
 
 from typing import Any, Dict, Optional
@@ -10,7 +10,7 @@ from core.utils.voiceprint_provider import UNKNOWN_SPEAKER_NAME
 
 
 def should_forward_speaker(config: Optional[dict]) -> bool:
-    """mcp_forward_speaker 缺省为开启。显式 false 时不附带身份。"""
+    """mcp_forward_speaker The default is open. Visible false No identity attached."""
     if not isinstance(config, dict):
         return True
     value = config.get("mcp_forward_speaker", True)
@@ -20,7 +20,7 @@ def should_forward_speaker(config: Optional[dict]) -> bool:
 
 
 def speaker_call_meta(speaker_id: Any, speaker_name: Any) -> Optional[Dict[str, str]]:
-    """有真实身份时返回 _meta；没有则返回 None，调用方不写这个字段。"""
+    """Return with real identity _meta; If not, return None, The caller does not write this field."""
     meta: Dict[str, str] = {}
     if isinstance(speaker_id, str):
         speaker_id = speaker_id.strip()
@@ -39,7 +39,7 @@ def build_mcp_endpoint_tool_payload(
     arguments: Dict[str, Any],
     meta: Optional[Dict[str, str]] = None,
 ) -> dict:
-    """组装 tools/call。meta 为空时不出现 _meta，参数字典原样放进 arguments。"""
+    """assembly tools/call.meta It's empty. _meta, Quoted in Dictionary arguments."""
     params: Dict[str, Any] = {"name": name, "arguments": arguments}
     if meta:
         params["_meta"] = meta

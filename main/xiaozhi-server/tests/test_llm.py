@@ -65,8 +65,12 @@ def _build_provider():
                 "真请求模式：export RUN_LIVE_API_TESTS=1 并确保本地 Ollama 可用。"
             )
     elif name == "CozeLLM":
-        if any(x in cfg.get("bot_id", "") for x in ["你的"]) or any(
-            x in cfg.get("user_id", "") for x in ["你的"]
+        if any(
+            str(cfg.get("bot_id", "")).strip().lower().startswith(x)
+            for x in ("你的", "your ")
+        ) or any(
+            str(cfg.get("user_id", "")).strip().lower().startswith(x)
+            for x in ("你的", "your ")
         ):
             pytest.skip("LLM 'CozeLLM' 的 bot_id/user_id 未配置")
     elif not has_real_key(cfg, "api_key"):

@@ -712,7 +712,7 @@ LLM:
     # Define the LLM API type
     type: openai
     # Activate the service at the URL below and create a gateway access key; search for and enable Doubao-pro-32k-functioncall.
-    # To use speech synthesis from the Edge LLM Gateway, also enable Doubao-语音合成; see the TTS.VolcesAiGatewayTTS settings.
+    # To use speech synthesis from the Edge LLM Gateway, also enable Doubao speech synthesis; see the TTS.VolcesAiGatewayTTS settings.
     # https://console.volcengine.com/vei/aigateway/
     # After activation, get your key here: https://console.volcengine.com/vei/aigateway/tokens-list
     base_url: https://ai-gateway.vei.volces.com/v1
@@ -900,7 +900,7 @@ TTS:
   VolcesAiGatewayTTS:
     type: openai
     # Volcengine - Edge LLM Gateway
-    # Activate the service at the URL below and create a gateway access key; search for and enable Doubao-语音合成.
+    # Activate the service at the URL below and create a gateway access key; search for and enable Doubao speech synthesis.
     # To use the LLM from the Edge LLM Gateway, also enable Doubao-pro-32k-functioncall; see the LLM.VolcesAiGatewayLLM settings.
     # https://console.volcengine.com/vei/aigateway/
     # After activation, get your key here: https://console.volcengine.com/vei/aigateway/tokens-list

@@ -1,12 +1,12 @@
 """
-TTS上报功能已集成到ConnectionHandler类中。
+TTSReporting function integratedConnectionHandlerCategory.
 
-上报功能包括：
-1. 每个连接对象拥有自己的上报队列和处理线程
-2. 上报线程的生命周期与连接对象绑定
-3. 使用ConnectionHandler.enqueue_tts_report方法进行上报
+Reporting functions include:
+1. Each connected object has its own Queue and processing line Cheng
+2. Linking the life cycle of the reported thread to the connected object
+3. UseConnectionHandler.enqueue_tts_reportMethod of reporting
 
-具体实现请参考core/connection.py中的相关代码。
+For practical implementation, please refer tocore/connection.py.
 """
 
 import time
@@ -23,14 +23,14 @@ TAG = __name__
 
 
 async def report(conn: "ConnectionHandler", chat_type, text, audio_data, report_time):
-    """执行聊天记录上报操作
+    """Execute chat record reporting
 
     Args:
-        conn: 连接对象
-        chat_type: 上报类型，1为用户(ASR/PCM)，2为智能体(TTS)，3为工具调用
-        text: 合成文本
-        audio_data: 音频数据（chat_type=1 为上行 PCM；chat_type=2 为下行音频，格式随连接）
-        report_time: 上报时间
+        conn: Connect objects
+        chat_type: Type of reporting,1As User(ASR/PCM), 2To the smart body.(TTS), 3Call for tool
+        text: Synthetic Text
+        audio_data: Audio Datachat_type=1 For Top Line PCM; chat_type=2 Down-line audio, format with connection)
+        report_time: Reporting time
     """
     try:
         if audio_data:
@@ -46,7 +46,7 @@ async def report(conn: "ConnectionHandler", chat_type, text, audio_data, report_
                 wav_data = None
         else:
             wav_data = None
-        # 执行异步上报
+        # Execute a walk to report
         await manage_report(
             mac_address=conn.device_id,
             session_id=conn.session_id,
@@ -56,69 +56,69 @@ async def report(conn: "ConnectionHandler", chat_type, text, audio_data, report_
             report_time=report_time,
         )
     except Exception as e:
-        conn.logger.bind(tag=TAG).error(f"聊天记录上报失败: {e}")
+        conn.logger.bind(tag=TAG).error(f"Failed to report chat record: {e}")
 
 
 def pcm_to_wav(conn: "ConnectionHandler", pcm_data, sample_rate: int = 16000):
-    """将PCM数据转换为WAV格式的字节流
+    """WillPCMConvert Data ToWAVFormatted bytes
 
     Args:
-        conn: 连接对象
-        pcm_data: PCM音频数据（可能是列表或bytes）
-        sample_rate: PCM 采样率，上行固定 16k，TTS 下行取 conn.sample_rate
+        conn: Connect objects
+        pcm_data: PCMAudio data (possibly list orbytes）
+        sample_rate: PCM Sample rate, fixed on top row 16k, TTS Line Down conn.sample_rate
 
     Returns:
-        bytes: WAV格式的音频数据
+        bytes: WAVAudio data in format
     """
     try:
-        # 处理可能是列表或bytes的PCM数据
+        # Processing may be a list orbytesYes.PCMData
         if isinstance(pcm_data, list):
             pcm_data_bytes = b"".join(pcm_data)
         else:
             pcm_data_bytes = pcm_data
 
         if not pcm_data_bytes:
-            raise ValueError("没有有效的PCM数据")
+            raise ValueError("It's not working.PCMData")
 
-        # 创建WAV文件头
-        num_samples = len(pcm_data_bytes) // 2  # 16-bit samples
+        # CreateWAVSynchronising folder
+        num_samples = len(pcm_data_bytes) // 2  #16-bit samples
 
-        # WAV文件头
+        # WAVSynchronising folder
         wav_header = bytearray()
-        wav_header.extend(b"RIFF")  # ChunkID
-        wav_header.extend((36 + len(pcm_data_bytes)).to_bytes(4, "little"))  # ChunkSize
-        wav_header.extend(b"WAVE")  # Format
-        wav_header.extend(b"fmt ")  # Subchunk1ID
-        wav_header.extend((16).to_bytes(4, "little"))  # Subchunk1Size
-        wav_header.extend((1).to_bytes(2, "little"))  # AudioFormat (PCM)
-        wav_header.extend((1).to_bytes(2, "little"))  # NumChannels
-        wav_header.extend((sample_rate).to_bytes(4, "little"))  # SampleRate
-        wav_header.extend((sample_rate * 2).to_bytes(4, "little"))  # ByteRate
-        wav_header.extend((2).to_bytes(2, "little"))  # BlockAlign
-        wav_header.extend((16).to_bytes(2, "little"))  # BitsPerSample
-        wav_header.extend(b"data")  # Subchunk2ID
-        wav_header.extend(len(pcm_data_bytes).to_bytes(4, "little"))  # Subchunk2Size
+        wav_header.extend(b"RIFF")  #ChunkID
+        wav_header.extend((36 + len(pcm_data_bytes)).to_bytes(4, "little"))  #ChunkSize
+        wav_header.extend(b"WAVE")  #Format
+        wav_header.extend(b"fmt ")  #Subchunk1ID
+        wav_header.extend((16).to_bytes(4, "little"))  #Subchunk1Size
+        wav_header.extend((1).to_bytes(2, "little"))  #AudioFormat (PCM)
+        wav_header.extend((1).to_bytes(2, "little"))  #NumChannels
+        wav_header.extend((sample_rate).to_bytes(4, "little"))  #SampleRate
+        wav_header.extend((sample_rate * 2).to_bytes(4, "little"))  #ByteRate
+        wav_header.extend((2).to_bytes(2, "little"))  #BlockAlign
+        wav_header.extend((16).to_bytes(2, "little"))  #BitsPerSample
+        wav_header.extend(b"data")  #Subchunk2ID
+        wav_header.extend(len(pcm_data_bytes).to_bytes(4, "little"))  #Subchunk2Size
 
-        # 返回完整的WAV数据
+        # Returns fullWAVData
         return bytes(wav_header) + pcm_data_bytes
     except Exception as e:
-        conn.logger.bind(tag=TAG).error(f"PCM转WAV失败: {e}", exc_info=True)
+        conn.logger.bind(tag=TAG).error(f"PCMTurnWAVFailed: {e}", exc_info=True)
         raise
 
 
 def opus_to_wav(conn: "ConnectionHandler", opus_data):
-    """将Opus数据转换为WAV格式的字节流
+    """WillOpusConvert Data ToWAVFormatted bytes
 
     Args:
-        conn: 连接对象
-        opus_data: Opus音频数据（可能是列表或bytes，来自 TTS 编码器，采样率为 conn.sample_rate）
+        conn: Connect objects
+        opus_data: OpusAudio data (possibly list orbytes, From TTS Encoder, sampling rate conn.sample_rate）
 
     Returns:
-        bytes: WAV格式的音频数据
+        bytes: WAVAudio data in format
     """
-    # 解码与 WAV 头按连接采样率
+    # Decoding and WAV Head by connection sampling rate
     sample_rate = getattr(conn, "sample_rate", 16000)
-    frame_size = int(sample_rate * 60 / 1000)  # 60ms 一帧的采样点数
+    frame_size = int(sample_rate * 60 / 1000)  #60ms Number of sample points in one frame
     decoder = None
     try:
         decoder = opuslib_next.Decoder(sample_rate, 1)
@@ -130,13 +130,13 @@ def opus_to_wav(conn: "ConnectionHandler", opus_data):
                     pcm_frame = decoder.decode(opus_packet, frame_size)
                     pcm_data.append(pcm_frame)
                 except opuslib_next.OpusError as e:
-                    conn.logger.bind(tag=TAG).error(f"Opus解码错误: {e}", exc_info=True)
+                    conn.logger.bind(tag=TAG).error(f"OpusDecoding Error: {e}", exc_info=True)
         elif isinstance(opus_data, bytes):
             pcm_frame = decoder.decode(opus_data, frame_size)
             pcm_data.append(pcm_frame)
 
         if not pcm_data:
-            raise ValueError("没有有效的音频数据")
+            raise ValueError("No valid audio data")
 
         pcm_data_bytes = b"".join(pcm_data)
 
@@ -161,46 +161,46 @@ def opus_to_wav(conn: "ConnectionHandler", opus_data):
             try:
                 del decoder
             except Exception as e:
-                conn.logger.bind(tag=TAG).debug(f"释放decoder资源时出错: {e}")
+                conn.logger.bind(tag=TAG).debug(f"ReleasedecoderError while resource: {e}")
 
 
 def enqueue_tts_report(conn: "ConnectionHandler", text, opus_data):
-    """将TTS数据加入上报队列
+    """WillTTSData Add Queue
 
     Args:
-        conn: 连接对象
-        text: 合成文本
-        opus_data: opus音频数据
+        conn: Connect objects
+        text: Synthetic Text
+        opus_data: opusAudio Data
     """
     if not conn.read_config_from_api or conn.need_bind or not conn.report_tts_enable:
         return
     if conn.chat_history_conf == 0:
         return
     try:
-        # 使用连接对象的队列，传入文本和二进制数据而非文件路径
+        # Use Queue to connect objects, transfer text and binary data instead of file paths
         if conn.chat_history_conf == 2:
             conn.report_queue.offer((2, text, opus_data, int(time.time() * 1000)), conn.logger.bind(tag=TAG), context=conn.device_id)
             conn.logger.bind(tag=TAG).debug(
-                f"TTS数据已加入上报队列: {conn.device_id}, 音频大小: {len(opus_data)} "
+                f"TTSThe data has joined the queue.: {conn.device_id}, Audio Size: {len(opus_data)} "
             )
         else:
             conn.report_queue.offer((2, text, None, int(time.time() * 1000)), conn.logger.bind(tag=TAG), context=conn.device_id)
             conn.logger.bind(tag=TAG).debug(
-                f"TTS数据已加入上报队列: {conn.device_id}, 不上报音频"
+                f"TTSThe data has joined the queue.: {conn.device_id}, No audio."
             )
     except Exception as e:
-        conn.logger.bind(tag=TAG).error(f"加入TTS上报队列失败: {text}, {e}")
+        conn.logger.bind(tag=TAG).error(f"AddTTSFailed to report queue: {text}, {e}")
 
 
 def enqueue_tool_report(conn: "ConnectionHandler", tool_name: str, tool_input: dict, tool_result: str = None, report_tool_call: bool = True):
-    """将工具调用数据加入上报队列
+    """Add tool call data to reporting queue
 
     Args:
-        conn: 连接对象
-        tool_name: 工具名称
-        tool_input: 工具输入参数
-        tool_result: 工具执行结果（可选）
-        report_tool_call: 是否上报工具调用本身，默认True；仅上报结果时设为False
+        conn: Connect objects
+        tool_name: Tool Name
+        tool_input: Tool input parameters
+        tool_result: Tool Implementation Results (optional)
+        report_tool_call: Whether to report the tool call itself, defaultTrue; Only as for reporting resultsFalse
     """
     if not conn.read_config_from_api or conn.need_bind:
         return
@@ -210,7 +210,7 @@ def enqueue_tool_report(conn: "ConnectionHandler", tool_name: str, tool_input: d
     try:
         timestamp = int(time.time() * 1000)
 
-        # 构建工具调用内容
+        # Build Tool Call Content
         if report_tool_call:
             tool_text = json.dumps(
                 [
@@ -222,38 +222,38 @@ def enqueue_tool_report(conn: "ConnectionHandler", tool_name: str, tool_input: d
             )
             conn.report_queue.offer((3, tool_text, None, timestamp), conn.logger.bind(tag=TAG), context=conn.device_id)
 
-        # 构建工具结果内容
+        # Build Tool Result Content
         if tool_result:
             result_display = f'{{"result":"{str(tool_result)}"}}'
             result_content = json.dumps([{"type": "tool_result", "text": result_display}], ensure_ascii=False)
             conn.report_queue.offer((3, result_content, None, timestamp + 1), conn.logger.bind(tag=TAG), context=conn.device_id)
     except Exception as e:
-        conn.logger.bind(tag=TAG).error(f"加入工具上报队列失败: {e}")
+        conn.logger.bind(tag=TAG).error(f"Failed to add tool to queue: {e}")
 
 
 def enqueue_asr_report(conn: "ConnectionHandler", text, opus_data):
-    """将ASR数据加入上报队列
+    """WillASRData Add Queue
 
     Args:
-        conn: 连接对象
-        text: 合成文本
-        opus_data: opus音频数据
+        conn: Connect objects
+        text: Synthetic Text
+        opus_data: opusAudio Data
     """
     if not conn.read_config_from_api or conn.need_bind or not conn.report_asr_enable:
         return
     if conn.chat_history_conf == 0:
         return
     try:
-        # 使用连接对象的队列，传入文本和二进制数据而非文件路径
+        # Use Queue to connect objects, transfer text and binary data instead of file paths
         if conn.chat_history_conf == 2:
             conn.report_queue.offer((1, text, opus_data, int(time.time() * 1000)), conn.logger.bind(tag=TAG), context=conn.device_id)
             conn.logger.bind(tag=TAG).debug(
-                f"ASR数据已加入上报队列: {conn.device_id}, 音频大小: {len(opus_data)} "
+                f"ASRThe data has joined the queue.: {conn.device_id}, Audio Size: {len(opus_data)} "
             )
         else:
             conn.report_queue.offer((1, text, None, int(time.time() * 1000)), conn.logger.bind(tag=TAG), context=conn.device_id)
             conn.logger.bind(tag=TAG).debug(
-                f"ASR数据已加入上报队列: {conn.device_id}, 不上报音频"
+                f"ASRThe data has joined the queue.: {conn.device_id}, No audio."
             )
     except Exception as e:
-        conn.logger.bind(tag=TAG).debug(f"加入ASR上报队列失败: {text}, {e}")
+        conn.logger.bind(tag=TAG).debug(f"AddASRFailed to report queue: {text}, {e}")

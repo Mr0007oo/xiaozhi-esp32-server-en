@@ -9,8 +9,7 @@ services:
     security_opt:
       - seccomp:unconfined
     environment:
-      - TZ=UTC
-    ports:
+      - TZ=UTC    ports:
       # WebSocket server
       - "8000:8000"
       # HTTP service port for the simple OTA endpoint (single-service deployment) and the vision analysis endpoint

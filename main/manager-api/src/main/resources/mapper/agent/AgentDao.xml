@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="xiaozhi.modules.agent.dao.AgentDao">
-    <!-- 获取智能体的设备数量 -->
+    <!-- Get the agent device count -->
     <select id="getDeviceCountByAgentId" resultType="java.lang.Integer">
         SELECT COUNT(*) FROM ai_device WHERE agent_id = #{agentId}
     </select>
@@ -48,7 +48,7 @@
         </collection>
     </resultMap>
 
-    <!-- ai_agent 原样列映射：JSON 列需要显式 typeHandler 才能进 List<String> -->
+    <!-- Direct ai_agent column mapping: JSON columns require an explicit typeHandler to populate List<String> -->
     <resultMap id="AgentEntityMap" type="xiaozhi.modules.agent.entity.AgentEntity" autoMapping="true">
         <result column="mcp_server_disabled_tools" property="mcpServerDisabledTools"
                 typeHandler="com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler"/>

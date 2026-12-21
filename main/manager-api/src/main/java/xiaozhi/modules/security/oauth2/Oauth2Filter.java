@@ -23,7 +23,7 @@ import xiaozhi.common.utils.Result;
 
 /**
  * OAuth2 filter
- * Copyright (c) 人人开源 All rights reserved.
+ * Copyright (c) Renren Open Source. All rights reserved.
  * Website: https://www.renren.io
  */
 public class Oauth2Filter extends AuthenticatingFilter {

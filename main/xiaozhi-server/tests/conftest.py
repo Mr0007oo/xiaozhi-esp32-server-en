@@ -112,8 +112,9 @@ if _CUSTOM_CONFIG.exists():
     _raw_custom = yaml.safe_load(_CUSTOM_CONFIG.read_text(encoding="utf-8")) or {}
     _api_cfg = _raw_custom.get("manager-api", {})
     _has_url = bool(_api_cfg.get("url"))
-    _has_secret = bool(_api_cfg.get("secret")) and "你" not in str(
-        _api_cfg.get("secret", "")
+    _secret = str(_api_cfg.get("secret", "")).strip()
+    _has_secret = bool(_secret) and "你" not in _secret and not _secret.lower().startswith(
+        "your "
     )
     if _has_url and _has_secret:
         print(
@@ -203,7 +204,7 @@ def get_provider_type(module: str, provider_name: str | None = None) -> str | No
 def has_real_key(config: dict, *keys: str) -> bool:
     """任一候选 key 名下值不是占位符就算有真密钥。
 
-    占位符判定：空 / "你的..." / 包含 "placeholder" / 字面 "none" / "ollama"
+    占位符判定：空 / "你的..." / "your ..." / 包含 "placeholder" / 字面 "none" / "ollama"
     （Ollama本地服务无需鉴权，config.yaml默认占位值即为"ollama"）。
     """
     if not config:
@@ -215,7 +216,7 @@ def has_real_key(config: dict, *keys: str) -> bool:
         s = str(val).strip().lower()
         if not s or s == "none" or s == "ollama":
             continue
-        if s.startswith("你的") or "placeholder" in s:
+        if s.startswith("你的") or s.startswith("your ") or "placeholder" in s:
             continue
         return True
     return False

@@ -17,20 +17,20 @@ GET_WEATHER_FUNCTION_DESC = {
     "function": {
         "name": "get_weather",
         "description": (
-            "获取某个地点的天气，用户应提供一个位置，比如用户说杭州天气，参数为：杭州。"
-            "如果用户说的是省份，默认用省会城市。如果用户说的不是省份或城市而是一个地名，默认用该地所在省份的省会城市。"
-            "重要：本地未来7天天气已在上下文中提供，用户未指明其他城市时绝对不要调用此工具。"
+            "For a given location, the user should provide a location such as Hangzhou Weather, the parameter being Hangzhou."
+            "If the user is referring to the province, the default is for the capital city. If the user is not referring to the province or city but to a place name, the provincial capital city of the province in which it is located is used by default."
+            "Important: Local Future7The weather is already available in the context and users will never call this tool if they do not identify other cities."
         ),
         "parameters": {
             "type": "object",
             "properties": {
                 "location": {
                     "type": "string",
-                    "description": "地点名，例如杭州。可选参数，如果不提供则不传",
+                    "description": "Location name, for example, Hangzhou. Optional parameters, if not provided, not passed",
                 },
                 "lang": {
                     "type": "string",
-                    "description": "返回用户使用的语言code，例如zh_CN/zh_HK/en_US/ja_JP等，默认zh_CN",
+                    "description": "Returns the language used by the usercode, For example:zh_CN/zh_HK/en_US/ja_JPWait, default.zh_CN",
                 },
             },
             "required": ["lang"],
@@ -45,70 +45,70 @@ HEADERS = {
     )
 }
 
-# 天气代码 https://dev.qweather.com/docs/resource/icons/#weather-icons
+# Weather Code https://dev.qweather.com/docs/resource/icons/#weather-icons
 WEATHER_CODE_MAP = {
-    "100": "晴",
-    "101": "多云",
-    "102": "少云",
-    "103": "晴间多云",
-    "104": "阴",
-    "150": "晴",
-    "151": "多云",
-    "152": "少云",
-    "153": "晴间多云",
-    "300": "阵雨",
-    "301": "强阵雨",
-    "302": "雷阵雨",
-    "303": "强雷阵雨",
-    "304": "雷阵雨伴有冰雹",
-    "305": "小雨",
-    "306": "中雨",
-    "307": "大雨",
-    "308": "极端降雨",
-    "309": "毛毛雨/细雨",
-    "310": "暴雨",
-    "311": "大暴雨",
-    "312": "特大暴雨",
-    "313": "冻雨",
-    "314": "小到中雨",
-    "315": "中到大雨",
-    "316": "大到暴雨",
-    "317": "暴雨到大暴雨",
-    "318": "大暴雨到特大暴雨",
-    "350": "阵雨",
-    "351": "强阵雨",
-    "399": "雨",
-    "400": "小雪",
-    "401": "中雪",
-    "402": "大雪",
-    "403": "暴雪",
-    "404": "雨夹雪",
-    "405": "雨雪天气",
-    "406": "阵雨夹雪",
-    "407": "阵雪",
-    "408": "小到中雪",
-    "409": "中到大雪",
-    "410": "大到暴雪",
-    "456": "阵雨夹雪",
-    "457": "阵雪",
-    "499": "雪",
-    "500": "薄雾",
-    "501": "雾",
-    "502": "霾",
-    "503": "扬沙",
-    "504": "浮尘",
-    "507": "沙尘暴",
-    "508": "强沙尘暴",
-    "509": "浓雾",
-    "510": "强浓雾",
-    "511": "中度霾",
-    "512": "重度霾",
-    "513": "严重霾",
-    "514": "大雾",
-    "515": "特强浓雾",
-    "900": "热",
-    "901": "冷",
-    "999": "未知",
+    "100": "Clear",
+    "101": "Cloudy",
+    "102": "Cloudy.",
+    "103": "It's cloudy.",
+    "104": "Vagina",
+    "150": "Clear",
+    "151": "Cloudy",
+    "152": "Cloudy.",
+    "153": "It's cloudy.",
+    "300": "Rain shower",
+    "301": "Strong showers.",
+    "302": "Thunder showers",
+    "303": "Thunder showers.",
+    "304": "There's hail in the rain.",
+    "305": "Ame!",
+    "306": "Rain",
+    "307": "Rain",
+    "308": "Extreme rainfall",
+    "309": "Puffy rain/Rain",
+    "310": "Heavy rain",
+    "311": "Big rain.",
+    "312": "It's a storm.",
+    "313": "Frozen rain",
+    "314": "Small enough to rain.",
+    "315": "Into the rain.",
+    "316": "Big enough to rain.",
+    "317": "It's a storm.",
+    "318": "It's a big storm.",
+    "350": "Rain shower",
+    "351": "Strong showers.",
+    "399": "Rain",
+    "400": "Yuki.",
+    "401": "Snow.",
+    "402": "Snow.",
+    "403": "Snow.",
+    "404": "Rain and snow.",
+    "405": "Rain and snow",
+    "406": "A shower with snow",
+    "407": "Snowstack",
+    "408": "Small enough to snow.",
+    "409": "Into the snow.",
+    "410": "Big enough to be snowy.",
+    "456": "A shower with snow",
+    "457": "Snowstack",
+    "499": "Snow",
+    "500": "Mist",
+    "501": "Mist",
+    "502": "Smog",
+    "503": "Janshah.",
+    "504": "Dust.",
+    "507": "Sandstorm",
+    "508": "Sandstorm.",
+    "509": "Fog.",
+    "510": "Fog.",
+    "511": "Medium haze",
+    "512": "Heavy haze",
+    "513": "Serious haze.",
+    "514": "Mist.",
+    "515": "A very strong fog.",
+    "900": "Hot",
+    "901": "Cold",
+    "999": "Unknown",
 }
 
 
@@ -129,15 +129,15 @@ async def fetch_city_info(location, api_key, api_host):
         data = response.json()
     except ValueError:
         logger.bind(tag=TAG).error(
-            f"获取天气城市失败：HTTP {response.status_code} 返回了非 JSON 内容"
+            f"Failed to get weather cities: HTTP {response.status_code} Back to Africa JSON Contents"
         )
         return None
     if not isinstance(data, dict):
-        logger.bind(tag=TAG).error("获取天气城市失败：响应不是 JSON 对象")
+        logger.bind(tag=TAG).error("Access to weather cities failed: no response JSON Object")
         return None
     if response.status_code != 200 or data.get("code") != "200":
         logger.bind(tag=TAG).error(
-            f"获取天气城市失败：HTTP {response.status_code}，代码 {data.get('code')}"
+            f"Failed to get weather cities: HTTP {response.status_code}, Code {data.get('code')}"
         )
         return None
     return data.get("location", [])[0] if data.get("location") else None
@@ -159,7 +159,7 @@ async def fetch_weather_data(city_info, api_key, api_host):
             return None
         if response.status_code != 200 or data.get("code") != "200":
             logger.bind(tag=TAG).error(
-                f"获取天气数据失败：接口={endpoint} HTTP {response.status_code}，代码 {data.get('code')}"
+                f"Failed to get weather data: Interface={endpoint} HTTP {response.status_code}, Code {data.get('code')}"
             )
             return None
         return data
@@ -170,7 +170,7 @@ async def fetch_weather_data(city_info, api_key, api_host):
                 request(client, "now"), request(client, "7d")
             )
     except Exception as e:
-        logger.bind(tag=TAG).warning(f"获取天气 JSON 接口失败，将尝试网页接口: {e}")
+        logger.bind(tag=TAG).warning(f"Get weather JSON Interface failed, The web interface will be tried: {e}")
         return None
     if now is None or daily is None:
         return None
@@ -178,34 +178,34 @@ async def fetch_weather_data(city_info, api_key, api_host):
 
 
 def build_weather_report(city_info, now_data, daily_data):
-    city_name = city_info.get("name") or city_info.get("adm2") or "未知位置"
+    city_name = city_info.get("name") or city_info.get("adm2") or "Unknown location"
     now = now_data.get("now", {})
-    weather_report = f"您查询的位置是：{city_name}\n\n"
-    weather_report += f"当前天气: {now.get('text', '未知')}\n"
+    weather_report = f"What is your location?: {city_name}\n\n"
+    weather_report += f"Current weather: {now.get('text', 'Unknown')}\n"
 
     current_basic = {
-        "温度": f"{now['temp']}℃" if now.get("temp") is not None else None,
-        "体感温度": f"{now['feelsLike']}℃" if now.get("feelsLike") is not None else None,
-        "湿度": f"{now['humidity']}%" if now.get("humidity") is not None else None,
-        "风向": now.get("windDir"),
-        "风力": now.get("windScale"),
-        "能见度": f"{now['vis']}公里" if now.get("vis") is not None else None,
-        "气压": f"{now['pressure']}百帕" if now.get("pressure") is not None else None,
-        "降水量": f"{now['precip']}毫米" if now.get("precip") is not None else None,
+        "Temperature": f"{now['temp']}℃" if now.get("temp") is not None else None,
+        "Body temperature": f"{now['feelsLike']}℃" if now.get("feelsLike") is not None else None,
+        "Humidity": f"{now['humidity']}%" if now.get("humidity") is not None else None,
+        "Wind direction": now.get("windDir"),
+        "Wind": now.get("windScale"),
+        "Visibility": f"{now['vis']}Perigee" if now.get("vis") is not None else None,
+        "Pressure": f"{now['pressure']}hPa" if now.get("pressure") is not None else None,
+        "Precipitation": f"{now['precip']}mm" if now.get("precip") is not None else None,
     }
     current_basic = {key: value for key, value in current_basic.items() if value}
     if current_basic:
-        weather_report += "详细参数：\n"
+        weather_report += "Detailed parameters:\n"
         weather_report += "".join(f"  · {key}: {value}\n" for key, value in current_basic.items())
 
-    weather_report += "\n未来7天预报：\n"
+    weather_report += "\nFuture7Day forecast:\n"
     for item in daily_data.get("daily", [])[:7]:
-        date = item.get("fxDate", "未知日期")
-        weather = item.get("textDay") or WEATHER_CODE_MAP.get(item.get("iconDay"), "未知")
-        high = item.get("tempMax", "未知")
-        low = item.get("tempMin", "未知")
-        weather_report += f"{date}: {weather}，气温 {low}~{high}℃\n"
-    weather_report += "\n（如需某一天的具体天气，请告诉我日期）"
+        date = item.get("fxDate", "Unknown date")
+        weather = item.get("textDay") or WEATHER_CODE_MAP.get(item.get("iconDay"), "Unknown")
+        high = item.get("tempMax", "Unknown")
+        low = item.get("tempMin", "Unknown")
+        weather_report += f"{date}: {weather}, Temperature {low}~{high}℃\n"
+    weather_report += "\n（If you need specific weather, please tell me the date."
     return weather_report
 
 
@@ -222,7 +222,7 @@ def parse_weather_info(soup):
 
     current_abstract = soup.select_one(".c-city-weather-current .current-abstract")
     current_abstract = (
-        current_abstract.get_text(strip=True) if current_abstract else "未知"
+        current_abstract.get_text(strip=True) if current_abstract else "Unknown"
     )
 
     current_basic = {}
@@ -235,12 +235,12 @@ def parse_weather_info(soup):
             current_basic[key] = value
 
     temps_list = []
-    for row in soup.select(".city-forecast-tabs__row")[:7]:  # 取前7天的数据
+    for row in soup.select(".city-forecast-tabs__row")[:7]:  #Before7Day data
         date = row.select_one(".date-bg .date").get_text(strip=True)
         weather_code = (
             row.select_one(".date-bg .icon")["src"].split("/")[-1].split(".")[0]
         )
-        weather = WEATHER_CODE_MAP.get(weather_code, "未知")
+        weather = WEATHER_CODE_MAP.get(weather_code, "Unknown")
         temps = [span.get_text(strip=True) for span in row.select(".tmp-cont .temp")]
         high_temp, low_temp = (temps[0], temps[-1]) if len(temps) >= 2 else (None, None)
         temps_list.append((date, weather, high_temp, low_temp))
@@ -258,17 +258,17 @@ async def get_weather(conn: "ConnectionHandler", location: str = None, lang: str
     default_location = weather_config.get("default_location", "广州")
     client_ip = conn.client_ip
 
-    # 优先使用用户提供的location参数
+    # Priority use of user-providedlocationParameters
     if not location:
-        # 通过客户端IP解析城市
+        # Through ClientIPParsing the city
         if client_ip:
-            # 先从缓存获取IP对应的城市信息
+            # Get first from the cacheIPCorresponding City Information
             cached_ip_info = cache_manager.get(CacheType.IP_INFO, client_ip)
             if cached_ip_info:
                 location = cached_ip_info.get("city")
             else:
-                # 缓存未命中，调用API获取
-                # get_ip_info 是同步 requests 调用，放线程池，避免卡住主事件循环
+                # Cache Pending, CallAPIAccess
+                # get_ip_info Synchronization requests Call, place the thread pool to avoid jamming the main event cycle
                 ip_info = await asyncio.to_thread(get_ip_info, client_ip, logger)
                 if ip_info:
                     cache_manager.set(CacheType.IP_INFO, client_ip, ip_info)
@@ -277,20 +277,20 @@ async def get_weather(conn: "ConnectionHandler", location: str = None, lang: str
             if not location:
                 location = default_location
         else:
-            # 若无IP，使用默认位置
+            # If notIP, Use default position
             location = default_location
-    # 尝试从缓存获取完整天气报告
+    # Try to get full weather report from the cache
     weather_cache_key = f"full_weather_{location}_{lang}"
     cached_weather_report = cache_manager.get(CacheType.WEATHER, weather_cache_key)
     if cached_weather_report:
         return ActionResponse(Action.REQLLM, cached_weather_report, None)
 
-    # 缓存未命中，获取实时天气数据
+    # Cache uncut, get real-time weather data
     city_info = await fetch_city_info(location, api_key, api_host)
     if not city_info:
         return ActionResponse(
             Action.REQLLM,
-            f"暂时查不到 {location} 的天气（城市未找到或天气服务不可用），请稍后再试",
+            f"Not yet. {location} The weather.（Urban not found or weather service not available）, Please try again later.",
             None,
         )
     weather_data = await fetch_weather_data(city_info, api_key, api_host)
@@ -300,22 +300,22 @@ async def get_weather(conn: "ConnectionHandler", location: str = None, lang: str
         fx_link = city_info.get("fxLink")
         soup = await fetch_weather_page(fx_link) if fx_link else None
         if not soup:
-            return ActionResponse(Action.REQLLM, None, "请求天气数据失败")
+            return ActionResponse(Action.REQLLM, None, "Failed to request weather data")
         city_name, current_abstract, current_basic, temps_list = parse_weather_info(soup)
-        weather_report = f"您查询的位置是：{city_name}\n\n当前天气: {current_abstract}\n"
+        weather_report = f"What is your location?: {city_name}\n\nCurrent weather: {current_abstract}\n"
         if current_basic:
-            weather_report += "详细参数：\n"
+            weather_report += "Detailed parameters:\n"
             weather_report += "".join(
                 f"  · {key}: {value}\n" for key, value in current_basic.items() if value != "0"
             )
-        weather_report += "\n未来7天预报：\n"
+        weather_report += "\nFuture7Day forecast:\n"
         weather_report += "".join(
-            f"{date}: {weather}，气温 {low}~{high}\n"
+            f"{date}: {weather}, Temperature {low}~{high}\n"
             for date, weather, high, low in temps_list
         )
-        weather_report += "\n（如需某一天的具体天气，请告诉我日期）"
+        weather_report += "\n（If you need specific weather, please tell me the date."
 
-    # 缓存完整的天气报告
+    # Cache full weather report
     cache_manager.set(CacheType.WEATHER, weather_cache_key, weather_report)
 
     return ActionResponse(Action.REQLLM, weather_report, None)

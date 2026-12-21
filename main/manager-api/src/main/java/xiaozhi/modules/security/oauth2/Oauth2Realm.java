@@ -31,7 +31,7 @@ import xiaozhi.modules.sys.enums.SuperAdminEnum;
 
 /**
  * Authentication
- * Copyright (c) 人人开源 All rights reserved.
+ * Copyright (c) Renren Open Source. All rights reserved.
  * Website: https://www.renren.io
  */
 @Component

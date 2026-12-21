@@ -1,2 +1,2 @@
--- 删除无用业务表ai_voiceprint
+-- Remove the unused ai_voiceprint business table
 DROP TABLE IF EXISTS ai_voiceprint;

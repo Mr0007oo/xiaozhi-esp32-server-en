@@ -25,7 +25,7 @@ class _StdlibLogBridge(logging.Handler):
 
 
 def _install_stdlib_bridge():
-    """标准 logging 并入项目日志；须早于 funasr 导入，否则被其 basicConfig 改写。"""
+    """Standard logging Integration into the project log; before funasr Import, otherwise by basicConfig Rewrite."""
     root = logging.getLogger()
     for handler in list(root.handlers):
         stream = getattr(handler, "stream", None)
@@ -40,13 +40,13 @@ def _install_stdlib_bridge():
         logging.getLogger(name).setLevel(logging.WARNING)
 
 
-# 导入即安装，早于 funasr 的 basicConfig
+# Import is installed earlier than funasr Yes. basicConfig
 _install_stdlib_bridge()
 
 
 def get_module_abbreviation(module_name, module_dict):
-    """获取模块名称的缩写，如果为空则返回00
-    如果名称中包含下划线，则返回下划线后面的前两个字符
+    """Fetch the abbreviation of the module name and return if empty00
+    If the name contains a underline, return the first two words after the underlined Symbol
     """
     module_value = module_dict.get(module_name, "")
     if not module_value:
@@ -58,7 +58,7 @@ def get_module_abbreviation(module_name, module_dict):
 
 
 def build_module_string(selected_module):
-    """构建模块字符串"""
+    """Build module string"""
     return (
         get_module_abbreviation("VAD", selected_module)
         + get_module_abbreviation("ASR", selected_module)
@@ -71,30 +71,30 @@ def build_module_string(selected_module):
 
 
 def formatter(record):
-    """为没有 tag 的日志添加默认值，并处理动态模块字符串"""
+    """I don't think so. tag Logs add default values and handle dynamic module strings"""
     record["extra"].setdefault("tag", record["name"])
-    # 如果没有设置 selected_module，使用默认值
+    # Use the default if selected_module is not set.
     record["extra"].setdefault("selected_module", "00000000000000")
-    # 将 selected_module 从 extra 提取到顶级，以支持 {selected_module} 格式
+    # Will selected_module From extra Extract to top level to support {selected_module} Format
     record["selected_module"] = record["extra"]["selected_module"]
     return record["message"]
 
 
 def setup_logging(config=None):
-    """从配置文件中读取日志配置，并设置日志输出格式和级别"""
+    """Read log configuration from profile and set log output format and level"""
     if config is None:
         check_config_file()
-        # 先查缓存，避免在 async 上下文中重复 await load_config
+        # Check the cache and avoid it. async Repeat in Context await load_config
         config = cache_manager.get(CacheType.CONFIG, "main_config")
         if config is None:
-            # 缓存也没有（理论上不该发生），才走 asyncio.run
+            # There's no cache either. asyncio.run
             config = asyncio.run(load_config())
     log_config = config["log"]
     global _logger_initialized
 
-    # 第一次初始化时配置日志
+    # Configure Logs at First Initialization
     if not _logger_initialized:
-        # 使用默认的模块字符串进行初始化
+        # Initialize using default modular strings
         logger.configure(
             extra={
                 "selected_module": log_config.get("selected_module", "00000000000000"),
@@ -120,35 +120,35 @@ def setup_logging(config=None):
         os.makedirs(log_dir, exist_ok=True)
         os.makedirs(data_dir, exist_ok=True)
 
-        # 配置日志输出
+        # Configure Log Output
         logger.remove()
 
-        # 输出到控制台
+        # Output to Console
         logger.add(sys.stdout, format=log_format, level=log_level, filter=formatter)
 
-        # 输出到文件 - 统一目录，按大小轮转
-        # 日志文件完整路径
+        # Output to File - Unified Directory, Rotation by Size
+        # Log File Full Path
         log_file_path = os.path.join(log_dir, log_file)
 
-        # 添加日志处理器
+        # Add Log Processor
         logger.add(
             log_file_path,
             format=log_format_file,
             level=log_level,
             filter=formatter,
-            rotation="10 MB",  # 每个文件最大10MB
-            retention="30 days",  # 保留30天
+            rotation="10 MB",  #Maximum per file10MB
+            retention="30 days",  #Reservations30Jesus.
             compression=None,
             encoding="utf-8",
-            enqueue=True,  # 异步安全
+            enqueue=True,  #The walk is safe.
             backtrace=True,
             diagnose=True,
         )
-        _logger_initialized = True  # 标记为已初始化
+        _logger_initialized = True  #Mark as Initialized
 
     return logger
 
 
 def create_connection_logger(selected_module_str):
-    """为连接创建独立的日志器，绑定特定的模块字符串"""
+    """Create a stand-alone logmaker for connection, bind a specific module string"""
     return logger.bind(selected_module=selected_module_str)

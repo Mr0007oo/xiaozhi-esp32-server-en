@@ -1,4 +1,4 @@
-"""MCP接入点客户端定义"""
+"""MCP endpoint client definition"""
 
 import asyncio
 from concurrent.futures import Future
@@ -10,20 +10,20 @@ logger = setup_logging()
 
 
 class MCPEndpointClient:
-    """MCP接入点客户端，用于管理MCP接入点状态和工具"""
+    """MCP endpoint client for managing endpoint status and tools"""
 
     def __init__(self, conn=None):
         self.conn = conn
-        self.tools = {}  # sanitized_name -> tool_data
+        self.tools = {}  #sanitized_name -> tool_data
         self.name_mapping = {}
         self.ready = False
-        self.call_results = {}  # To store Futures for tool call responses
+        self.call_results = {}  #To store Futures for tool call responses
         # Handshake hardcodes id=1 (initialize) and id=2 (tools/list) in
         # mcp_endpoint_handler; tools/call must start at 3 to avoid id reuse.
         self.next_id = 3
         self.lock = asyncio.Lock()
-        self._cached_available_tools = None  # Cache for get_available_tools
-        self.websocket = None  # WebSocket连接
+        self._cached_available_tools = None  #Cache for get_available_tools
+        self.websocket = None  #WebSocketConnection
 
     def has_tool(self, name: str) -> bool:
         return name in self.tools
@@ -47,7 +47,7 @@ class MCPEndpointClient:
             }
             result.append({"type": "function", "function": function_def})
 
-        self._cached_available_tools = result  # Store the generated list in cache
+        self._cached_available_tools = result  #Store the generated list in cache
         return result
 
     async def is_ready(self) -> bool:
@@ -64,7 +64,7 @@ class MCPEndpointClient:
             self.tools[sanitized_name] = tool_data
             self.name_mapping[sanitized_name] = tool_data["name"]
             self._cached_available_tools = (
-                None  # Invalidate the cache when a tool is added
+                None  #Invalidate the cache when a tool is added
             )
 
     async def get_next_id(self) -> int:
@@ -97,18 +97,18 @@ class MCPEndpointClient:
                 self.call_results.pop(id)
 
     def set_websocket(self, websocket):
-        """设置WebSocket连接"""
+        """SettingsWebSocketConnection"""
         self.websocket = websocket
 
     async def send_message(self, message: str):
-        """发送消息到MCP接入点"""
+        """Send a message to the MCP endpoint"""
         if self.websocket:
             await self.websocket.send(message)
         else:
-            raise RuntimeError("WebSocket连接未建立")
+            raise RuntimeError("WebSocketConnection not created")
 
     async def close(self):
-        """关闭WebSocket连接"""
+        """CloseWebSocketConnection"""
         if self.websocket:
             await self.websocket.close()
             self.websocket = None

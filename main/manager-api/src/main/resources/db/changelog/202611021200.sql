@@ -1,9 +1,9 @@
--- 联网搜索插件新增Outcrawl搜索源
+-- Add Outcrawl as a search provider for the web search plugin
 
 UPDATE `ai_model_provider`
 SET `fields` = JSON_SET(
     `fields`,
     '$[0].label',
-    '搜索源：metaso / tavily / serply / outcrawl'
+    'Search providers: metaso / tavily / serply / outcrawl'
 )
 WHERE `id` = 'SYSTEM_PLUGIN_WEB_SEARCH';

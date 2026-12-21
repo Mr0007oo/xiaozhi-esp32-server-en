@@ -28,7 +28,7 @@ import xiaozhi.modules.security.user.SecurityUser;
 import xiaozhi.modules.sys.service.SysParamsService;
 import xiaozhi.modules.sys.service.SysUserUtilService;
 
-@DisplayName("设备归属校验回归测试")
+@DisplayName("Device ownership validation regression test")
 class DeviceServiceImplTest {
 
     private static final String MAC = "00:11:22:33:44:55";
@@ -36,7 +36,7 @@ class DeviceServiceImplTest {
     private static final long OTHER_USER_ID = 2L;
 
     @Test
-    @DisplayName("设备属于当前用户时返回设备")
+    @DisplayName("Return the device when it belongs to the current user")
     void deviceOwnedByCurrentUserIsReturned() {
         DeviceEntity device = device(USER_ID);
         DeviceServiceImpl service = serviceWithDeviceDao(daoReturning(device));
@@ -49,7 +49,7 @@ class DeviceServiceImplTest {
     }
 
     @Test
-    @DisplayName("设备属于他人时按查不到处理")
+    @DisplayName("Treat a device owned by someone else as not found")
     void deviceOwnedByAnotherUserIsHidden() {
         DeviceServiceImpl service = serviceWithDeviceDao(daoReturning(device(OTHER_USER_ID)));
 
@@ -61,7 +61,7 @@ class DeviceServiceImplTest {
     }
 
     @Test
-    @DisplayName("设备未登记时按查不到处理")
+    @DisplayName("Treat an unregistered device as not found")
     void unregisteredDeviceIsHidden() {
         DeviceServiceImpl service = serviceWithDeviceDao(daoReturning(List.of()));
 
@@ -73,7 +73,7 @@ class DeviceServiceImplTest {
     }
 
     @Test
-    @DisplayName("设备没有归属人时按查不到处理")
+    @DisplayName("Treat a device with no owner as not found")
     void unboundDeviceIsHidden() {
         DeviceServiceImpl service = serviceWithDeviceDao(daoReturning(device(null)));
 
@@ -85,11 +85,11 @@ class DeviceServiceImplTest {
     }
 
     @Test
-    @DisplayName("没有登录用户时按查不到处理")
+    @DisplayName("Treat a device as not found when no user is logged in")
     void anonymousCallerGetsNothing() {
         DeviceServiceImpl service = serviceWithDeviceDao(daoReturning(device(USER_ID)));
 
-        // 匿名调用的实际形态：getUser() 返回空对象，id 是空的，不是返回 null
+        // Actual anonymous-call shape: getUser() returns an empty object; id is empty, not null
         try (MockedStatic<SecurityUser> securityUser = mockStatic(SecurityUser.class)) {
             securityUser.when(SecurityUser::getUser).thenReturn(new UserDetail());
 
@@ -98,7 +98,7 @@ class DeviceServiceImplTest {
     }
 
     @Test
-    @DisplayName("库里同一 MAC 有两行只差大小写时，取第一条做归属校验，不再抛异常")
+    @DisplayName("When the database has two MAC rows differing only by case, use the first row for ownership validation instead of throwing")
     void duplicateMacDifferingOnlyInCaseStillReturnsTheDevice() {
         DeviceEntity first = device(USER_ID, "device-1");
         DeviceEntity second = device(USER_ID, "device-2");
@@ -112,7 +112,7 @@ class DeviceServiceImplTest {
     }
 
     @Test
-    @DisplayName("解绑自己的设备时，通讯录跟着一起清")
+    @DisplayName("Clearing one's own binding also clears address-book entries")
     void unbindOwnDeviceClearsItsAddressBook() {
         DeviceDao dao = mock(DeviceDao.class);
         when(dao.selectById("device-1")).thenReturn(device(USER_ID, "device-1"));
@@ -126,7 +126,7 @@ class DeviceServiceImplTest {
     }
 
     @Test
-    @DisplayName("解绑别人的设备时什么都不删，通讯录不能跟着没")
+    @DisplayName("Clearing another user's binding deletes nothing and must not clear address-book entries")
     void unbindAnotherUsersDeviceDeletesNothing() {
         DeviceDao dao = mock(DeviceDao.class);
         when(dao.selectById("device-1")).thenReturn(device(OTHER_USER_ID, "device-1"));
@@ -140,7 +140,7 @@ class DeviceServiceImplTest {
     }
 
     private DeviceServiceImpl serviceWithDao(DeviceDao dao, DeviceAddressBookService addressBookService) {
-        // baseDao 由父类持有，子类内部赋给 this，测试类自己碰不到它
+        // baseDao is held by the superclass and assigned to this by the subclass; the test class cannot access it directly
         return new DeviceServiceImpl(
                 dao, mock(SysUserUtilService.class), mock(SysParamsService.class),
                 mock(RedisUtils.class), mock(OtaService.class), addressBookService) {

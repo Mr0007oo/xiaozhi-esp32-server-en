@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 
 /**
  * Operation-log annotation
- * Copyright (c) 人人开源 All rights reserved.
+ * Copyright (c) Renren Open Source. All rights reserved.
  * Website: https://www.renren.io
  */
 @Target(ElementType.METHOD)

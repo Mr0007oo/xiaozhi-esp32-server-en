@@ -10,7 +10,7 @@ import httpx
 
 TAG = __name__
 
-# _retry_wait 的分片粒度：safe_close 后 ~100ms 内收尾，轮询开销可忽略
+#_retry_wait The fraction particle size:safe_close Back ~100ms It's a close-up.
 _RETRY_WAIT_SLICE = 0.1
 
 
@@ -21,21 +21,21 @@ class DeviceNotFoundException(Exception):
 class DeviceBindException(Exception):
     def __init__(self, bind_code):
         self.bind_code = bind_code
-        super().__init__(f"设备绑定异常，绑定码: {bind_code}")
+        super().__init__(f"Device binding error; code: {bind_code}")
 
 
 class ManageApiShutdownError(Exception):
-    """safe_close 打断重试等待后的收尾异常，__cause__ 保留最后一次失败原因。"""
+    """safe_close The end of the trial is an anomaly.__cause__ Keep the last reason for failure."""
 
 
 class ManageApiClient:
     _instance = None
-    _instance_lock = threading.Lock()  # 保护 _instance 与 _closed 的读写
+    _instance_lock = threading.Lock()  #Protection _instance with _closed to read and write
     _secret = None
-    _closed = False  # safe_close() 后置为 True，关闭后不再创建新连接
+    _closed = False  # Once safe_close() sets this to True, do not create another connection.
 
     def __new__(cls, config):
-        """单例模式确保全局唯一实例，并支持传入配置参数"""
+        """Single case model to ensure only global example and to support input configuration parameters"""
         with cls._instance_lock:
             if cls._instance is None:
                 cls._instance = super().__new__(cls)
@@ -44,33 +44,33 @@ class ManageApiClient:
 
     @classmethod
     def _init_client(cls, config):
-        """初始化配置（延迟创建客户端）"""
+        """Initialize configuration (delay to create client)"""
         cls.config = config.get("manager-api")
 
         if not cls.config:
-            raise Exception("manager-api配置错误")
+            raise Exception("manager-apiConfiguration error")
 
         if not cls.config.get("url") or not cls.config.get("secret"):
-            raise Exception("manager-api的url或secret配置错误")
+            raise Exception("manager-apiYes.urlorsecretConfiguration error")
 
         if "你" in cls.config.get("secret"):
-            raise Exception("请先配置manager-api的secret")
+            raise Exception("Please configure firstmanager-apiYes.secret")
 
         cls._secret = cls.config.get("secret")
-        cls.max_retries = cls.config.get("max_retries", 6)  # 最大重试次数
-        cls.retry_delay = cls.config.get("retry_delay", 10)  # 初始重试延迟(秒)
-        # 不在这里创建 AsyncClient，延迟到实际使用时创建
+        cls.max_retries = cls.config.get("max_retries", 6)  #Maximum number of retries
+        cls.retry_delay = cls.config.get("retry_delay", 10)  #Initial retry delay(sec)
+        # Do not create the AsyncClient here; create it lazily when first needed.
         cls._closed = False
 
     @classmethod
     def _build_client(cls) -> httpx.AsyncClient:
-        """构造单次业务请求（含重试）专用的 AsyncClient。
+        """Create an AsyncClient dedicated to a single business request (including retries).
 
-        约束：由调用方 ``async with`` 在同一 loop 内关闭，禁止跨请求缓存；构造在锁外执行，避免并发请求阻塞事件循环。
+        Constraints: By Caller ``async with`` Same. loop Internal closes and prohibits cross-request caches; constructs to perform outside the lock to avoid and request blocking of event cycles.
         """
         with cls._instance_lock:
             if cls._closed:
-                raise Exception("ManageApiClient已关闭，不再创建新的HTTP客户端")
+                raise Exception("ManageApiClientClosed, no newHTTPClient")
             base_url = cls.config.get("url")
             secret = cls._secret
             timeout = cls.config.get("timeout", 30)
@@ -82,15 +82,15 @@ class ManageApiClient:
                 "Authorization": "Bearer " + secret,
             },
             timeout=timeout,
-            # 连接复用仅限本次请求；keepalive_expiry 动态覆盖 retry_delay，
-            # 防止重试等待期间池内连接过期。
+            # This connection is used only for this request; set keepalive_expiry longer than retry_delay.
+            # Prevents the end of the intra-pool connection during the waiting period for retesting.
             limits=httpx.Limits(
                 max_keepalive_connections=1,
                 keepalive_expiry=max(30, cls.retry_delay + 5),
             ),
             trust_env=False,
-            # verify=True 现建 context：httpcore 建连会原地改写传入
-            # context（无锁），共享单例并发握手有竞态。
+            # verify=True is passed through to httpcore for TLS certificate validation.
+            # context（Unlocked), share single cases and shake hands with competition.
             verify=True,
         )
 
@@ -98,7 +98,7 @@ class ManageApiClient:
     async def _async_request(
         cls, client: httpx.AsyncClient, method: str, endpoint: str, **kwargs
     ) -> Dict:
-        """在给定 client 上执行单次请求；响应读取后立即释放回连接池。"""
+        """I'm on it. client Execute a single request; respond to read-and-read and release back to the connect pool."""
         endpoint = endpoint.lstrip("/")
         response = None
         try:
@@ -110,31 +110,31 @@ class ManageApiClient:
             elif result.get("code") == 10042:
                 raise DeviceBindException(result.get("msg"))
             elif result.get("code") != 0:
-                raise Exception(f"API返回错误: {result.get('msg', '未知错误')}")
+                raise Exception(f"APIReturn error: {result.get('msg', 'Unknown error')}")
             return result.get("data")
         finally:
             if response is not None:
                 try:
                     await response.aclose()
                 except Exception:
-                    # 约束：必须吞掉释放异常，避免覆盖业务异常、破坏重试判断
+                    # Constraints: Release abnormalities must be swallowed and business abnormalities avoided, disruptions to retesting
                     pass
 
     @classmethod
     def _should_retry(cls, exception: Exception) -> bool:
-        """判断异常是否应该重试"""
-        # 网络连接相关错误
+        """Let's try it again."""
+        # Network connection-related error
         if isinstance(
             exception, (httpx.ConnectError, httpx.TimeoutException, httpx.NetworkError)
         ):
             return True
 
-        # RPE 仅"without sending a response"（响应未开始，安全）变体重试；
-        # 截断变体可能已处理请求会重复提交，文案变更时退化为不重试。
+        # RPE Only"without sending a response"（The response was not started, the body weight test was safe;
+        # The request for a cut-off variant may be duplicated and degraded to non-retest when the case is changed.
         if isinstance(exception, httpx.RemoteProtocolError):
             return "without sending a response" in str(exception)
 
-        # HTTP状态码错误
+        # HTTPStatus Code Error
         if isinstance(exception, httpx.HTTPStatusError):
             status_code = exception.response.status_code
             return status_code in [408, 429, 500, 502, 503, 504]
@@ -143,9 +143,9 @@ class ManageApiClient:
 
     @classmethod
     async def _retry_wait(cls):
-        """可被 safe_close() 打断的重试等待（100ms 分片轮询 _closed）。
+        """Wait for the retry delay, allowing safe_close() to interrupt it (checking _closed every 100 ms).
 
-        约束：不得一次睡满 retry_delay，否则关闭后收尾要拖满整个重试周期。
+        Do not always wait for the full retry_delay; after shutdown, the remaining delay must not hold up the retry loop.
         """
         remaining = cls.retry_delay
         while remaining > 0 and not cls._closed:
@@ -155,9 +155,9 @@ class ManageApiClient:
 
     @classmethod
     async def _execute_async_request(cls, method: str, endpoint: str, **kwargs) -> Dict:
-        """带重试机制的业务请求执行器。
+        """Operational Request Executor with Retest Mechanism.
 
-        约束：client 整个重试过程只构造一次，结束后由 ``async with`` 关闭；safe_close 不取消已开始的尝试，只打断重试等待（抛 ManageApiShutdownError）。
+        The client is created once for the full retry process and closed by ``async with``. safe_close does not cancel an in-flight request; it only interrupts the retry wait. See ManageApiShutdownError.
         """
         client = cls._build_client()
         async with client:
@@ -165,40 +165,40 @@ class ManageApiClient:
 
             while retry_count <= cls.max_retries:
                 try:
-                    # 执行异步请求
+                    # Send the request.
                     return await cls._async_request(client, method, endpoint, **kwargs)
                 except Exception as e:
-                    # 判断是否应该重试
+                    # Retry the request.
                     if retry_count < cls.max_retries and cls._should_retry(e):
                         retry_count += 1
                         print(
-                            f"{method} {endpoint} 异步请求失败，将在 {cls.retry_delay:.1f} 秒后进行第 {retry_count} 次重试"
+                            f"{method} {endpoint} request failed; retrying in {cls.retry_delay:.1f} seconds ({retry_count})"
                         )
                         await cls._retry_wait()
                         if cls._closed:
-                            # 收尾必须可区分：裸 raise 会把 shutdown 早退伪装
-                            # 成网络抖动，掩盖服务下线信号
+                            # Keep the shutdown exception separate so it is not mistaken for a request failure.
+                            # Network error.
                             raise ManageApiShutdownError(
-                                f"safe_close 已打断重试等待: {e}") from e
+                                f"safe_close Interrupted retry waiting: {e}") from e
                         continue
                     else:
-                        # 不重试，直接抛出异常
+                        # Raise the error if no retries remain.
                         raise
 
     @classmethod
     def _get_instance(cls) -> Optional["ManageApiClient"]:
-        """线程安全地获取单例实例引用。
+        """Line secures a single case reference.
 
-        约束：调用方必须持有返回的局部引用，禁止判空后重读 _instance（TOCTOU 窗口）。
+        Constraints: The caller must hold a partial reference for return, and reread after emptiness is prohibited _instance（TOCTOU window).
         """
         with cls._instance_lock:
             return cls._instance
 
     @classmethod
     def safe_close(cls):
-        """关闭请求入口；在途请求在各自事件循环中释放客户端。
+        """Close the requested entry; en route requests the release of the client in the respective event cycle.
 
-        已开始的请求不取消；重试等待被打断、跳过剩余重试（见 _retry_wait）。
+        Started requests are not cancelled; shutdown interrupts pending retries and skips the remaining attempts (see _retry_wait).
         """
         with cls._instance_lock:
             cls._closed = True
@@ -206,14 +206,14 @@ class ManageApiClient:
 
 
 def api_guard(error_msg: str = None, raise_when_closed: bool = False):
-    """装饰器：统一获取单例实例、判空与异常兜底
+    """Decorators: Unique access to single cases, emptied and abnormal pockets Bottom
 
-    - 通过 _get_instance() 一次性获取实例局部引用，注入为被装饰函数的
-      第一个参数，消除与 safe_close() 之间的 TOCTOU 竞态窗口；
-    - 实例未初始化或已关闭时：raise_when_closed=True 抛出明确异常
-      （用于启动路径函数），否则静默返回 None（用于守护线程路径）；
-    - error_msg 不为 None 时捕获请求异常、打印日志并返回 None；
-      为 None 时异常原样抛出，由调用方处理。
+    - Pass. _get_instance() A local reference to the one-time acquisition of the example, inserted into the decorative function
+      First parameter, eliminate safe_close() Between TOCTOU Competing windows;
+    - When instance is not initialized or closed:raise_when_closed=True Throw clear anomaly
+      （to start the path function), otherwise return silently None（(a) For the preservation of the path;
+    - If error_msg is not None, log the request error and return None.
+      Yes None when the anomaly is thrown out and is handled by the caller.
     """
 
     def decorator(func):
@@ -222,15 +222,15 @@ def api_guard(error_msg: str = None, raise_when_closed: bool = False):
             instance = ManageApiClient._get_instance()
             if instance is None:
                 if raise_when_closed:
-                    raise Exception("ManageApiClient未初始化或已关闭")
+                    raise Exception("ManageApiClientNot initialized or closed")
                 return None
             if error_msg is None:
                 return await func(instance, *args, **kwargs)
             try:
                 return await func(instance, *args, **kwargs)
             except Exception as e:
-                # 约束：httpx / 解析异常打全堆栈；业务语义异常只打
-                # message（消息自带上下文，堆栈是高频噪声）
+                # Chain httpx and parsing errors; report only the business-level error.
+                # Use the following message.
                 if isinstance(e, (httpx.HTTPError, ValueError)):
                     print(f"{error_msg}: {e}\n{traceback.format_exc()}")
                 else:
@@ -244,7 +244,7 @@ def api_guard(error_msg: str = None, raise_when_closed: bool = False):
 
 @api_guard(raise_when_closed=True)
 async def get_server_config(instance) -> Optional[Dict]:
-    """获取服务器基础配置"""
+    """Get Server Basic Configuration"""
     return await instance._execute_async_request("POST", "/config/server-base")
 
 
@@ -252,7 +252,7 @@ async def get_server_config(instance) -> Optional[Dict]:
 async def get_agent_models(
     instance, mac_address: str, client_id: str, selected_module: Dict
 ) -> Optional[Dict]:
-    """获取代理模型配置"""
+    """Fetch proxy model configuration"""
     return await instance._execute_async_request(
         "POST",
         "/config/agent-models",
@@ -264,38 +264,38 @@ async def get_agent_models(
     )
 
 
-@api_guard("获取替换词失败")
+@api_guard("Failed to get replacement word")
 async def get_correct_words(instance, mac_address: str) -> Optional[Dict]:
-    """获取智能体替换词"""
+    """Get Smart Replace Words"""
     return await instance._execute_async_request(
         "POST", "/config/correct-words",
         json={"macAddress": mac_address}
     )
 
 
-@api_guard("生成并保存聊天记录总结失败")
+@api_guard("Failed to generate and save chat record summary")
 async def generate_and_save_chat_summary(instance, session_id: str) -> Optional[Dict]:
-    """生成并保存聊天记录总结（守护线程中调用，服务已关闭时静默返回 None）"""
+    """Generates and saves the chat record summary (calls during the daemon and returns silently when service is closed None）"""
     return await instance._execute_async_request(
         "POST",
         f"/agent/chat-summary/{session_id}/save",
     )
 
 
-@api_guard("生成并保存聊天标题失败")
+@api_guard("Failed to generate and save chat titles")
 async def generate_and_save_chat_title(instance, session_id: str) -> Optional[Dict]:
-    """生成并保存聊天标题（守护线程中调用，服务已关闭时静默返回 None）"""
+    """Generates and saves chat titles (calls during the daemon, returns silently when service is closed) None）"""
     return await instance._execute_async_request(
         "POST",
         f"/agent/chat-title/{session_id}/generate",
     )
 
 
-@api_guard("TTS上报失败")
+@api_guard("TTSFailed to report")
 async def report(
     instance, mac_address: str, session_id: str, chat_type: int, content: str, audio, report_time
 ) -> Optional[Dict]:
-    """异步聊天记录上报"""
+    """We're gonna need a walk-in."""
     if not content:
         return None
     return await instance._execute_async_request(
@@ -314,9 +314,9 @@ async def report(
     )
 
 
-@api_guard("通讯录查找失败")
+@api_guard("Address Book Search Failed")
 async def lookup_address_book(instance, caller_mac: str, nickname: str) -> Optional[Dict]:
-    """根据昵称查找目标设备"""
+    """Find Target Device by Nick"""
     return await instance._execute_async_request(
         "GET",
         f"/device/address-book/lookup?callerMac={caller_mac}&nickname={nickname}",

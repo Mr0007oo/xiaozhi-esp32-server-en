@@ -37,7 +37,7 @@ class TTSProvider(TTSProviderBase):
             "pitch": 0,
             "emotion": "happy",
         }
-        default_pronunciation_dict = {"tone": ["处理/(chu3)(li3)", "危险/dangerous"]}
+        default_pronunciation_dict = {"tone": ["Process/(chu3)(li3)", "Danger./dangerous"]}
         defult_audio_setting = {
             "sample_rate": 24000,
             "bitrate": 128000,
@@ -58,7 +58,7 @@ class TTSProvider(TTSProviderBase):
         if self.voice:
             self.voice_setting["voice_id"] = self.voice
 
-        # 应用百分比调整（如果存在），否则使用公有化配置
+        # Apply percentage adjustment (if any), otherwise use the public configuration
         if "ttsVolume" in config:
             self.voice_setting["vol"] = round(convert_percentage_to_range(
                 config["ttsVolume"], min_val=0.1, max_val=10, base_val=1.0
@@ -74,7 +74,7 @@ class TTSProvider(TTSProviderBase):
                 config["ttsPitch"], min_val=-12, max_val=12, base_val=0
             ))
 
-        self.host = "api.minimaxi.com"  # 备用地址：api-bj.minimaxi.com
+        self.host = "api.minimaxi.com"  #Alternative address:api-bj.minimaxi.com
         self.api_url = f"https://{self.host}/v1/t2a_v2?GroupId={self.group_id}"
         self.header = {
             "Content-Type": "application/json",
@@ -82,34 +82,34 @@ class TTSProvider(TTSProviderBase):
         }
         self.audio_file_type = defult_audio_setting.get("format", "pcm")
 
-        # PCM缓冲区
+        # PCMBuffer zone
         self.pcm_buffer = bytearray()
 
     async def open_audio_channels(self, conn):
-        """初始化音频通道,并根据conn.sample_rate更新配置"""
-        # 调用父类方法
+        """Initialise Audio Channels,And byconn.sample_rateUpdate Configuration"""
+        # Call parent method
         await super().open_audio_channels(conn)
 
-        # 更新audio_setting中的采样率为实际的conn.sample_rate
+        # Updateaudio_settingin which the sampling rate is actualconn.sample_rate
         self.audio_setting["sample_rate"] = conn.sample_rate
 
     def tts_text_priority_thread(self):
-        """流式文本处理线程"""
+        """Streaming text processing threads"""
         while not self.conn.stop_event.is_set():
             try:
                 message = self.tts_text_queue.get(timeout=1)
 
                 if self.conn.client_abort:
-                    logger.bind(tag=TAG).info("收到打断信息，终止TTS文本处理线程")
+                    logger.bind(tag=TAG).info("Interrupted message received. Over.TTSText Processing Liner")
                     continue
 
-                # 过滤旧轮次残留文本，并记录来源轮次供回调打标签
+                # Filter old wheel secondary residue text and record source rotation for backtick tags
                 if message.sentence_id != self.conn.sentence_id:
                     continue
                 self.current_sentence_id = message.sentence_id
 
                 if message.sentence_type == SentenceType.FIRST:
-                    # 初始化参数，清理编码器残帧与跨分片前缀
+                    # Initialize parameters, clean encoder frame and cross-section prefix
                     self.reset_stream_state()
                     self.processed_chars = 0
                     self.tts_text_buff = []
@@ -124,26 +124,26 @@ class TTSProvider(TTSProviderBase):
 
                 elif ContentType.FILE == message.content_type:
                     logger.bind(tag=TAG).info(
-                        f"添加音频文件到待播放列表: {message.content_file}"
+                        f"Add audio file to playlist: {message.content_file}"
                     )
                     if message.content_file and os.path.exists(message.content_file):
-                        # 先处理文件音频数据
+                        # File audio data first
                         self._process_audio_file_stream(message.content_file, callback=lambda audio_data: self.handle_audio_file(audio_data, message.content_detail))
                 if message.sentence_type == SentenceType.LAST:
-                    # 处理剩余的文本
+                    # Processing the remaining text
                     self._process_remaining_text_stream(True)
 
             except queue.Empty:
                 continue
             except Exception as e:
                 logger.bind(tag=TAG).error(
-                    f"处理TTS文本失败: {str(e)}, 类型: {type(e).__name__}, 堆栈: {traceback.format_exc()}"
+                    f"Failed to process TTS text: {str(e)}, type: {type(e).__name__}, traceback: {traceback.format_exc()}"
                 )
 
     def _process_remaining_text_stream(self, is_last=False):
-        """处理剩余的文本并生成语音
+        """Handle remaining text and generate voice
         Returns:
-            bool: 是否成功处理了文本
+            bool: Successfully processed text
         """
         turn_id = getattr(self, "current_sentence_id", None)
         full_text = "".join(self.tts_text_buff)
@@ -169,17 +169,17 @@ class TTSProvider(TTSProviderBase):
                 asyncio.run(self.text_to_speak(text, is_last))
             except Exception as e:
                 logger.bind(tag=TAG).warning(
-                    f"语音生成失败{5 - max_repeat_time + 1}次: {original_text}，错误: {e}"
+                    f"Voice generation failed{5 - max_repeat_time + 1}Times: {original_text}, Error: {e}"
                 )
                 max_repeat_time -= 1
 
             if max_repeat_time > 0:
                 logger.bind(tag=TAG).info(
-                    f"语音生成成功: {original_text}，重试{5 - max_repeat_time}次"
+                    f"Voice generation success: {original_text}, Try again{5 - max_repeat_time}Times"
                 )
             else:
                 logger.bind(tag=TAG).error(
-                    f"语音生成失败: {original_text}，请检查网络或服务是否正常"
+                    f"Voice generation failed: {original_text}, Check the network or service."
                 )
         except Exception as e:
             logger.bind(tag=TAG).error(f"Failed to generate TTS file: {e}")
@@ -187,7 +187,7 @@ class TTSProvider(TTSProviderBase):
             return None
 
     async def text_to_speak(self, text, is_last):
-        """流式处理TTS音频，每句只推送一次音频列表"""
+        """Fluid processingTTSAudio, only once for each sentence"""
         self.ensure_encoder()
         payload = {
             "model": self.model,
@@ -207,11 +207,11 @@ class TTSProvider(TTSProviderBase):
 
         frame_bytes = int(
             self.opus_encoder.sample_rate
-            * self.opus_encoder.channels  # 1
+            * self.opus_encoder.channels  #1
             * self.opus_encoder.frame_size_ms
             / 1000
             * 2
-        )  # 16-bit = 2 bytes
+        )  #16-bit = 2 bytes
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.post(
@@ -223,7 +223,7 @@ class TTSProvider(TTSProviderBase):
 
                     if resp.status != 200:
                         logger.bind(tag=TAG).error(
-                            f"TTS请求失败: {resp.status}, {await resp.text()}"
+                            f"TTSRequest failed: {resp.status}, {await resp.text()}"
                         )
                         self.tts_audio_queue.put((SentenceType.LAST, [], None, turn_id))
                         return
@@ -231,10 +231,10 @@ class TTSProvider(TTSProviderBase):
                     self.pcm_buffer.clear()
                     self.tts_audio_queue.put((SentenceType.FIRST, [], text, turn_id))
 
-                    # 处理音频流数据
+                    # Process audio stream data
                     buffer = b""
                     async for chunk in resp.content.iter_any():
-                        # 打断/换轮即退出，释放 HTTP 流
+                        # Interrupt./Another round, exit. Release. HTTP Stream
                         if not self.is_turn_active(turn_id):
                             return
                         if not chunk:
@@ -242,7 +242,7 @@ class TTSProvider(TTSProviderBase):
 
                         buffer += chunk
                         while True:
-                            # 查找数据块分隔符
+                            # Find Data Block Separator
                             header_pos = buffer.find(b"data: ")
                             if header_pos == -1:
                                 break
@@ -251,20 +251,20 @@ class TTSProvider(TTSProviderBase):
                             if end_pos == -1:
                                 break
 
-                            # 提取单个完整JSON块
+                            # Extract Individual CompleteJSONBlocks
                             json_str = buffer[header_pos + 6 : end_pos].decode("utf-8")
                             buffer = buffer[end_pos + 2 :]
 
                             try:
                                 data = json.loads(json_str)
 
-                                # 检查业务层错误
+                                # Check for business-level errors
                                 base_resp = data.get("base_resp", {})
                                 status_code = base_resp.get("status_code", 0)
                                 if status_code != 0:
-                                    status_msg = base_resp.get("status_msg", "未知错误")
+                                    status_msg = base_resp.get("status_msg", "Unknown error")
                                     logger.bind(tag=TAG).error(
-                                        f"TTS请求失败, 错误码:{status_code}, 错误消息:{status_msg}"
+                                        f"TTSRequest failed, Error Code:{status_code}, Error message:{status_msg}"
                                     )
                                     self.tts_audio_queue.put(
                                         (SentenceType.LAST, [], None, turn_id)
@@ -274,13 +274,13 @@ class TTSProvider(TTSProviderBase):
                                 status = data.get("data", {}).get("status", 1)
                                 audio_hex = data.get("data", {}).get("audio")
 
-                                # 仅处理status=1的有效音频块 忽略status=2的结束汇总块
+                                # Processing onlystatus=1Active audio block Ignorestatus=2End of block
                                 if status == 1 and audio_hex:
                                     pcm_data = bytes.fromhex(audio_hex)
                                     self.pcm_buffer.extend(pcm_data)
 
                             except json.JSONDecodeError as e:
-                                logger.bind(tag=TAG).error(f"JSON解析失败: {e}")
+                                logger.bind(tag=TAG).error(f"JSONParsing failed: {e}")
                                 continue
 
                         while len(self.pcm_buffer) >= frame_bytes:
@@ -291,7 +291,7 @@ class TTSProvider(TTSProviderBase):
                                 frame, end_of_stream=False, callback=handler
                             )
 
-                    # flush 剩余不足一帧的数据
+                    # flush Data left less than a frame
                     if self.pcm_buffer:
                         self.opus_encoder.encode_pcm_to_opus_stream(
                             bytes(self.pcm_buffer),
@@ -300,26 +300,26 @@ class TTSProvider(TTSProviderBase):
                         )
                         self.pcm_buffer.clear()
 
-                    # 如果是最后一段，输出音频获取完毕
+                    # If it's the last one, the output is over.
                     if is_last:
                         self._process_before_stop_play_files(turn_id)
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"TTS请求异常: {e}")
+            logger.bind(tag=TAG).error(f"TTSRequest abnormal.: {e}")
             self.tts_audio_queue.put((SentenceType.LAST, [], None, turn_id))
 
     async def close(self):
-        """资源清理"""
+        """Resource cleansing"""
         await super().close()
         if hasattr(self, "opus_encoder"):
             self.opus_encoder.close()
 
     def to_tts(self, text: str) -> list:
-        """非流式TTS处理，用于测试及保存音频文件的场景
+        """Non-flowTTSProcessing, scene for testing and preserving audio files
         Args:
-            text: 要转换的文本
+            text: Text to convert
         Returns:
-            list: 按连接格式出帧的音频数据（opus 帧或 PCM 裸流帧）
+            list: Audio data in frame format (opus Frame or PCM nudity frame)
         """
         self.ensure_encoder()
         start_time = time.time()
@@ -354,13 +354,13 @@ class TTSProvider(TTSProviderBase):
             ) as response:
                 if response.status_code != 200:
                     logger.bind(tag=TAG).error(
-                        f"TTS请求失败: {response.status_code}, {response.text}"
+                        f"TTSRequest failed: {response.status_code}, {response.text}"
                     )
                     return []
 
-                logger.info(f"TTS请求成功: {text}, 耗时: {time.time() - start_time}秒")
+                logger.info(f"TTSRequest successful.: {text}, Time-consuming: {time.time() - start_time}sec")
 
-                # 使用opus编码器处理PCM数据
+                # UseopusEncoder ProcessingPCMData
                 opus_datas = []
                 full_content = response.content.decode('utf-8')
                 pcm_data = bytearray()
@@ -369,16 +369,16 @@ class TTSProvider(TTSProviderBase):
                         continue
 
                     try:
-                        json_str = data_block[6:]  # 去除'data: '前缀
+                        json_str = data_block[6:]  #Remove'data: 'Prefix
                         data = json.loads(json_str)
                         if data.get('data', {}).get('status') == 1:
                             audio_hex = data['data']['audio']
                             pcm_data.extend(bytes.fromhex(audio_hex))
                     except (json.JSONDecodeError, KeyError) as e:
-                        logger.bind(tag=TAG).warning(f"无效数据块: {e}")
+                        logger.bind(tag=TAG).warning(f"Invalid Data Block: {e}")
                         continue
 
-                # 计算每帧的字节数
+                # Calculate bytes per frame
                 frame_bytes = int(
                     self.opus_encoder.sample_rate
                     * self.opus_encoder.channels
@@ -387,7 +387,7 @@ class TTSProvider(TTSProviderBase):
                     * 2
                 )
 
-                # 分帧处理合并后的PCM数据
+                # Merged FramesPCMData
                 for i in range(0, len(pcm_data), frame_bytes):
                     frame = bytes(pcm_data[i:i+frame_bytes])
                     if len(frame) < frame_bytes:
@@ -402,5 +402,5 @@ class TTSProvider(TTSProviderBase):
                 return opus_datas
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"TTS请求异常: {e}")
+            logger.bind(tag=TAG).error(f"TTSRequest abnormal.: {e}")
             return []

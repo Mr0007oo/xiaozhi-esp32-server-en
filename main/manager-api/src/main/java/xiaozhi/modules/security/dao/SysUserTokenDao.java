@@ -10,7 +10,7 @@ import xiaozhi.modules.security.entity.SysUserTokenEntity;
 
 /**
  * System user token
- * Copyright (c) 人人开源 All rights reserved.
+ * Copyright (c) Renren Open Source. All rights reserved.
  * Website: https://www.renren.io
  */
 @Mapper

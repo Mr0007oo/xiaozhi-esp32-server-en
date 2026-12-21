@@ -7,7 +7,7 @@ import xiaozhi.common.exception.RenException;
 
 /**
  * SQL filter
- * Copyright (c) 人人开源 All rights reserved.
+ * Copyright (c) Renren Open Source. All rights reserved.
  * Website: https://www.renren.io
  */
 public class SqlFilter {

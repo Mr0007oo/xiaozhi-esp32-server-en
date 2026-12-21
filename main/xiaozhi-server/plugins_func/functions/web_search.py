@@ -15,7 +15,7 @@ TAG = __name__
 logger = setup_logging()
 
 _DEFAULT_DESCRIPTION = (
-    "联网搜索工具。当用户明确需要联网搜索问题时使用此工具。"
+    "Web search tool. This tool is used when users have a clear need to network when searching."
 )
 
 WEB_SEARCH_FUNCTION_DESC = {
@@ -28,7 +28,7 @@ WEB_SEARCH_FUNCTION_DESC = {
             "properties": {
                 "query": {
                     "type": "string",
-                    "description": "搜索关键词或问题",
+                    "description": "Search for keywords or questions",
                 }
             },
             "required": ["query"],
@@ -38,7 +38,7 @@ WEB_SEARCH_FUNCTION_DESC = {
 
 
 async def _search_metaso(api_key: str, query: str, max_results: int) -> str:
-    """调用秘塔搜索API"""
+    """Call Pit SearchAPI"""
     url = "https://metaso.cn/api/v1/search"
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -53,32 +53,32 @@ async def _search_metaso(api_key: str, query: str, max_results: int) -> str:
         "includeRawContent": False,
         "conciseSnippet": False,
     }
-    logger.bind(tag=TAG).debug(f"秘塔搜索请求 | URL: {url} | payload: {payload}")
+    logger.bind(tag=TAG).debug(f"Pyramid Search Request | URL: {url} | payload: {payload}")
     async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=3.0)) as client:
         response = await client.post(url, json=payload, headers=headers)
     data = response.json()
-    logger.bind(tag=TAG).debug(f"秘塔搜索响应 | status: {response.status_code}")
+    logger.bind(tag=TAG).debug(f"Secret Tower Search Response | status: {response.status_code}")
 
     webpages = data.get("webpages", [])
     if not webpages:
-        return "未找到相关搜索结果。"
+        return "No search results found."
 
-    lines = ["【联网搜索结果】"]
+    lines = ["【Online search results"]
     for i, item in enumerate(webpages, 1):
-        title = item.get("title", "无标题")
+        title = item.get("title", "Untitled")
         snippet = item.get("summary", "")
         date = item.get("date", "")
-        lines.append(f"{i}. 标题：{title}")
+        lines.append(f"{i}. Title: {title}")
         if date:
-            lines.append(f"   日期：{date}")
+            lines.append(f"   Date: {date}")
         if snippet:
-            lines.append(f"   摘要：{snippet}")
+            lines.append(f"   Summary: {snippet}")
 
     return "\n".join(lines)
 
 
 async def _search_tavily(api_key: str, query: str, max_results: int) -> str:
-    """调用Tavily搜索API"""
+    """CallTavilySearchAPI"""
     url = "https://api.tavily.com/search"
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -90,181 +90,181 @@ async def _search_tavily(api_key: str, query: str, max_results: int) -> str:
         "search_depth": "advanced",
         "include_answer": "advanced",
     }
-    logger.bind(tag=TAG).debug(f"Tavily搜索请求 | URL: {url} | payload: {payload}")
+    logger.bind(tag=TAG).debug(f"TavilySearch Request | URL: {url} | payload: {payload}")
     async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=3.0)) as client:
         response = await client.post(url, json=payload, headers=headers)
     data = response.json()
-    logger.bind(tag=TAG).debug(f"Tavily搜索响应 | status: {response.status_code} | data: {data}")
+    logger.bind(tag=TAG).debug(f"TavilySearch Response | status: {response.status_code} | data: {data}")
 
     results = data.get("results", [])
     if not results:
-        return "未找到相关搜索结果。"
+        return "No search results found."
 
     answer = data.get("answer", "")
-    lines = [f"【联网搜索结果】\n总结：{answer}"]
+    lines = [f"【Online search results】\nSummary: {answer}"]
     # for i, item in enumerate(results, 1):
-    #     title = item.get("title", "无标题")
-    #     summary = item.get("content", "")
-    #     lines.append(f"{i}. 标题：{title}")
-    #     if summary:
-    #         lines.append(f"   摘要：{summary}")
+    # title = item.get("title", "Untitled")
+    # summary = item.get("content", "")
+    # lines.append(f"{i}. Title:{title}")
+    # if summary:
+    # lines.append(f"   Summary:{summary}")
 
     return "\n".join(lines)
 
 
 async def _search_serply(api_key: str, query: str, max_results: int) -> str:
-    """调用Serply搜索API"""
+    """CallSerplySearchAPI"""
     url = "https://api.serply.io/v1/search"
     headers = {
         "X-Api-Key": api_key,
         "User-Agent": "xiaozhi-esp32-server",
     }
-    # Serply单页最多返回10条，且返回条数可能略多于num，需要本地再截断一次
+    # SerplyOne page tops10Article, with a possible return of slightly morenum, We need a local cut.
     params = {"q": query, "num": min(max_results, 10)}
-    logger.bind(tag=TAG).debug(f"Serply搜索请求 | URL: {url} | params: {params}")
+    logger.bind(tag=TAG).debug(f"SerplySearch Request | URL: {url} | params: {params}")
     async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=3.0)) as client:
         response = await client.get(url, params=params, headers=headers)
     data = response.json()
-    logger.bind(tag=TAG).debug(f"Serply搜索响应 | status: {response.status_code}")
+    logger.bind(tag=TAG).debug(f"SerplySearch Response | status: {response.status_code}")
 
     if response.status_code != 200:
         detail = data.get("detail", "") if isinstance(data, dict) else ""
         logger.bind(tag=TAG).error(
-            f"Serply搜索失败 | status: {response.status_code} | detail: {detail}"
+            f"SerplySearch Failed | status: {response.status_code} | detail: {detail}"
         )
-        return "联网搜索请求失败，请检查API Key是否正确。"
+        return "Network search request failed, checkAPI KeyCorrect."
 
     results = data.get("results", [])
     if not results:
-        return "未找到相关搜索结果。"
+        return "No search results found."
 
-    lines = ["【联网搜索结果】"]
+    lines = ["【Online search results"]
     for i, item in enumerate(results[:max_results], 1):
-        title = item.get("title", "无标题")
+        title = item.get("title", "Untitled")
         snippet = item.get("description", "")
-        lines.append(f"{i}. 标题：{title}")
+        lines.append(f"{i}. Title: {title}")
         if snippet:
-            lines.append(f"   摘要：{snippet}")
+            lines.append(f"   Summary: {snippet}")
 
     return "\n".join(lines)
 
 
 async def _search_outcrawl(api_key: str, query: str, max_results: int) -> str:
-    """调用Outcrawl搜索API"""
+    """CallOutcrawlSearchAPI"""
     url = "https://api.outcrawl.ai/v1/search"
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
         "User-Agent": "xiaozhi-esp32-server",
     }
-    # Outcrawl单次最多返回20条
+    # OutcrawlUp to one return20Article
     payload = {"query": query, "limit": max(1, min(max_results, 20))}
-    logger.bind(tag=TAG).debug(f"Outcrawl搜索请求 | URL: {url} | payload: {payload}")
+    logger.bind(tag=TAG).debug(f"OutcrawlSearch Request | URL: {url} | payload: {payload}")
     async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=3.0)) as client:
         response = await client.post(url, json=payload, headers=headers)
     data = response.json()
-    logger.bind(tag=TAG).debug(f"Outcrawl搜索响应 | status: {response.status_code}")
+    logger.bind(tag=TAG).debug(f"OutcrawlSearch Response | status: {response.status_code}")
 
     if response.status_code != 200:
-        # 错误信封为 {"code": "...", "message": "...", "details": {}}，
-        # code 是官方承诺的封闭枚举
+        # The error envelope is {"code": "...", "message": "...", "details": {}}.
+        # The code is selected from the service's documented set of values.
         code = data.get("code", "") if isinstance(data, dict) else ""
         detail = data.get("message", "") if isinstance(data, dict) else ""
         logger.bind(tag=TAG).error(
-            f"Outcrawl搜索失败 | status: {response.status_code} | code: {code} | detail: {detail}"
+            f"OutcrawlSearch Failed | status: {response.status_code} | code: {code} | detail: {detail}"
         )
         if code == "quota_exceeded":
-            # 该code覆盖两种情况：每分钟请求数限流，或月度credits用尽
-            return "联网搜索被限流或额度已用完，请稍后重试或检查Outcrawl账户余额。"
+            # ThecodeCovers both situations: requested maximum flow per minute, or monthlycreditsExhaustion
+            return "The network search is restricted or the amount is exhausted, please try again or check laterOutcrawlaccount balance."
         if code == "unauthorized":
-            return "联网搜索请求失败，请检查API Key是否正确。"
-        # 其余code（bad_request、no_capacity、search_refused、internal等）
-        # 多为输入问题或服务端暂时性故障，统一引导重试
-        return "联网搜索请求失败，请稍后重试。"
+            return "Network search request failed, checkAPI KeyCorrect."
+        # Othercode（bad_request、no_capacity、search_refused、internalWait
+        # Mostly for input problems or temporary service-end malfunctions, lead to retry
+        return "The online search request failed, please try again later."
 
     hits = data.get("hits", [])
     if not hits:
-        return "未找到相关搜索结果。"
+        return "No search results found."
 
-    lines = ["【联网搜索结果】"]
+    lines = ["【Online search results"]
     for i, item in enumerate(hits[:max_results], 1):
-        title = item.get("title") or "无标题"
+        title = item.get("title") or "Untitled"
         snippet = item.get("snippet", "")
-        lines.append(f"{i}. 标题：{title}")
+        lines.append(f"{i}. Title: {title}")
         if snippet:
-            lines.append(f"   摘要：{snippet}")
+            lines.append(f"   Summary: {snippet}")
 
     return "\n".join(lines)
 
 
 async def _search_specstream(api_key: str, query: str, max_results: int) -> str:
-    """调用SpecStream搜索API"""
+    """CallSpecStreamSearchAPI"""
     url = "https://api.specstream.ai/v1/web-search"
     headers = {
         "Authorization": f"Bearer {api_key}",
         "User-Agent": "xiaozhi-esp32-server",
     }
-    # 单次10条以内按基础价计费，所以num按1到10截取
+    # Single10It's at the base price, so...numPress1Present.10Intercept
     params = {"q": query, "num": max(1, min(max_results, 10))}
-    logger.bind(tag=TAG).debug(f"SpecStream搜索请求 | URL: {url} | params: {params}")
+    logger.bind(tag=TAG).debug(f"SpecStreamSearch Request | URL: {url} | params: {params}")
     async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=3.0)) as client:
         response = await client.get(url, params=params, headers=headers)
     data = response.json()
-    logger.bind(tag=TAG).debug(f"SpecStream搜索响应 | status: {response.status_code}")
+    logger.bind(tag=TAG).debug(f"SpecStreamSearch Response | status: {response.status_code}")
 
     if response.status_code != 200:
-        # 错误信封为 {"error": {"code": "...", "message": "...", "details": {}}}
+        # Error Envelope As {"error": {"code": "...", "message": "...", "details": {}}}
         error = data.get("error", {}) if isinstance(data, dict) else {}
         code = error.get("code", "") if isinstance(error, dict) else ""
         detail = error.get("message", "") if isinstance(error, dict) else ""
         logger.bind(tag=TAG).error(
-            f"SpecStream搜索失败 | status: {response.status_code} | code: {code} | detail: {detail}"
+            f"SpecStreamSearch Failed | status: {response.status_code} | code: {code} | detail: {detail}"
         )
         if code in ("missing_api_key", "invalid_token"):
-            return "联网搜索请求失败，请检查API Key是否正确。"
+            return "Network search request failed, checkAPI KeyCorrect."
         if code in ("insufficient_balance", "payment_required"):
-            return "联网搜索额度已用完，请检查SpecStream账户余额。"
-        # 其余code（rate_limited、capacity、bad_request等）统一引导重试
-        return "联网搜索请求失败，请稍后重试。"
+            return "We've run out of online search lines. Check it out.SpecStreamaccount balance."
+        # Othercode（rate_limited、capacity、bad_request) Unanimously guide the retest
+        return "The online search request failed, please try again later."
 
     page = data.get("data") or {}
     sources = page.get("sources", [])
     if not sources:
-        return "未找到相关搜索结果。"
+        return "No search results found."
 
-    lines = ["【联网搜索结果】"]
+    lines = ["【Online search results"]
     answer = (page.get("answer") or {}).get("value", "")
     if answer:
-        lines.append(f"总结：{answer}")
+        lines.append(f"Summary: {answer}")
     for i, item in enumerate(sources[:max_results], 1):
-        title = item.get("title") or "无标题"
+        title = item.get("title") or "Untitled"
         snippet = item.get("snippet", "")
         date = item.get("published") or ""
-        lines.append(f"{i}. 标题：{title}")
+        lines.append(f"{i}. Title: {title}")
         if date:
-            lines.append(f"   日期：{date}")
+            lines.append(f"   Date: {date}")
         if snippet:
-            lines.append(f"   摘要：{snippet}")
+            lines.append(f"   Summary: {snippet}")
 
     return "\n".join(lines)
 
 
 @register_function("web_search", WEB_SEARCH_FUNCTION_DESC, ToolType.SYSTEM_CTL)
 async def web_search(conn: "ConnectionHandler", query: str = None):
-    logger.bind(tag=TAG).info(f"web_search 被调用 | query={query}")
+    logger.bind(tag=TAG).info(f"web_search Called | query={query}")
     if not query:
-        return ActionResponse(Action.REQLLM, "请提供搜索关键词。", None)
+        return ActionResponse(Action.REQLLM, "Please provide search keywords.", None)
 
     web_search_config = conn.config.get("plugins", {}).get("web_search", {})
     provider = web_search_config.get("provider", "").lower()
     max_results = int(web_search_config.get("max_results", 3))
-    logger.bind(tag=TAG).info(f"web_search 配置 | provider={provider} | max_results={max_results} | config_keys={list(web_search_config.keys())}")
+    logger.bind(tag=TAG).info(f"web_search Configure | provider={provider} | max_results={max_results} | config_keys={list(web_search_config.keys())}")
 
     api_key = web_search_config.get("api_key", "")
     if not api_key:
         return ActionResponse(
             Action.REQLLM,
-            "联网搜索功能未配置API Key，请在配置文件中填写。",
+            "Web search API key is not configured. Please add it to the configuration file.",
             None,
         )
 
@@ -282,18 +282,18 @@ async def web_search(conn: "ConnectionHandler", query: str = None):
         else:
             return ActionResponse(
                 Action.REQLLM,
-                f"联网搜索功能未配置或配置的搜索源无效（当前：{provider}），请检查配置。",
+                f"Unconfigured or configured search source for network search is invalid（Current: {provider}）, Please check configuration.",
                 None,
             )
-        logger.bind(tag=TAG).info(f"搜索结果组装完成:\n{result_text}")
+        logger.bind(tag=TAG).info(f"Search result assembly complete:\n{result_text}")
     except httpx.TimeoutException:
-        logger.bind(tag=TAG).error("联网搜索请求超时")
-        result_text = "联网搜索请求超时，请稍后重试。"
+        logger.bind(tag=TAG).error("Online search request timed out")
+        result_text = "The online search request is timed out, please try again later."
     except httpx.HTTPStatusError as e:
-        logger.bind(tag=TAG).error(f"联网搜索请求失败: {e}")
-        result_text = "联网搜索请求失败，请稍后重试。"
+        logger.bind(tag=TAG).error(f"Network search request failed: {e}")
+        result_text = "The online search request failed, please try again later."
     except Exception as e:
-        logger.bind(tag=TAG).error(f"联网搜索异常: {e}")
-        result_text = "联网搜索出现异常，请稍后重试。"
+        logger.bind(tag=TAG).error(f"Network search anomaly: {e}")
+        result_text = "The network search has an anomaly, so please try again later."
 
     return ActionResponse(Action.REQLLM, result_text, None)
