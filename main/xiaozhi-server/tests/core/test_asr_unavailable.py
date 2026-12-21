@@ -73,7 +73,7 @@ def test_asr_unavailable_keeps_other_components(monkeypatch):
     assert conn.asr is None
     assert conn._asr_ready is False
     assert conn._asr_load_failed is True
-    assert "ASR 未就绪" in conn.logger.error_msg
+    assert "ASR is not ready" in conn.logger.error_msg
     assert "_initialize_voiceprint" not in calls
     assert "_initialize_memory" in calls
     assert "_init_report_threads" in calls
@@ -102,7 +102,7 @@ def test_asr_init_exception_marks_failed(monkeypatch):
     assert conn.asr is None
     assert conn._asr_ready is False
     assert conn._asr_load_failed is True
-    assert "ASR 未就绪" in conn.logger.error_msg
+    assert "ASR is not ready" in conn.logger.error_msg
     assert "_initialize_memory" in calls
     conn.loop.close()
 
@@ -161,7 +161,7 @@ def test_notice_asr_unavailable_reaches_device():
     assert len(msgs) == 1
     assert msgs[0]["type"] == "tts"
     assert msgs[0]["state"] == "sentence_start"
-    assert "语音识别暂不可用" in msgs[0]["text"]
+    assert "Speech recognition is temporarily unavailable" in msgs[0]["text"]
 
 
 def _pending_conn(failed):
@@ -191,7 +191,7 @@ def test_pending_stop_notice_sent_after_device_idle():
     msgs = conn.websocket.sent
     assert len(msgs) == 1
     assert msgs[0]["state"] == "sentence_start"
-    assert "语音识别暂不可用" in msgs[0]["text"]
+    assert "Speech recognition is temporarily unavailable" in msgs[0]["text"]
 
 
 def test_loading_asr_keeps_stop_without_notice():

@@ -8,7 +8,7 @@ import pytest
 import plugins_func.functions.hass_state  # noqa: F401  注册 hass_state 模块，填充 module_func_map
 from plugins_func.functions.hass_init import append_devices_to_prompt, initialize_hass_handler
 
-HEADER = "\n下面是我家智能设备列表（位置，设备名，entity_id），可以通过homeassistant控制\n"
+HEADER = "\nHere is my list of smart devices (location, device name, entity_id). You can control them with Home Assistant:\n"
 BASE_PROMPT = "你是小智。"
 
 
