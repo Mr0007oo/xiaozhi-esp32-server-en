@@ -45,7 +45,7 @@ def append_devices_to_prompt(conn):
         )
 
         if "hass_get_state" in funcs or "hass_set_state" in funcs:
-            prompt = "\nHere's my list of smart devices.entity_id）, Yes.homeassistantControl\n"
+            prompt = "\nHere is my list of smart devices (location, device name, entity_id). You can control them with Home Assistant:\n"
             plugin_config = _hass_plugin_config(conn.config.get("plugins", {}))
             deviceStr = _devices_text(plugin_config.get("devices", ""))
             conn.prompt += prompt + deviceStr + "\n"

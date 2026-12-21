@@ -180,16 +180,16 @@ async def fetch_weather_data(city_info, api_key, api_host):
 def build_weather_report(city_info, now_data, daily_data):
     city_name = city_info.get("name") or city_info.get("adm2") or "Unknown location"
     now = now_data.get("now", {})
-    weather_report = f"What is your location?: {city_name}\n\n"
+    weather_report = f"Location: {city_name}\n\n"
     weather_report += f"Current weather: {now.get('text', 'Unknown')}\n"
 
     current_basic = {
         "Temperature": f"{now['temp']}℃" if now.get("temp") is not None else None,
-        "Body temperature": f"{now['feelsLike']}℃" if now.get("feelsLike") is not None else None,
+        "Feels like": f"{now['feelsLike']}℃" if now.get("feelsLike") is not None else None,
         "Humidity": f"{now['humidity']}%" if now.get("humidity") is not None else None,
         "Wind direction": now.get("windDir"),
         "Wind": now.get("windScale"),
-        "Visibility": f"{now['vis']}Perigee" if now.get("vis") is not None else None,
+        "Visibility": f"{now['vis']} km" if now.get("vis") is not None else None,
         "Pressure": f"{now['pressure']}hPa" if now.get("pressure") is not None else None,
         "Precipitation": f"{now['precip']}mm" if now.get("precip") is not None else None,
     }
@@ -198,14 +198,14 @@ def build_weather_report(city_info, now_data, daily_data):
         weather_report += "Detailed parameters:\n"
         weather_report += "".join(f"  · {key}: {value}\n" for key, value in current_basic.items())
 
-    weather_report += "\nFuture7Day forecast:\n"
+    weather_report += "\n7-day forecast:\n"
     for item in daily_data.get("daily", [])[:7]:
         date = item.get("fxDate", "Unknown date")
         weather = item.get("textDay") or WEATHER_CODE_MAP.get(item.get("iconDay"), "Unknown")
         high = item.get("tempMax", "Unknown")
         low = item.get("tempMin", "Unknown")
         weather_report += f"{date}: {weather}, Temperature {low}~{high}℃\n"
-    weather_report += "\n（If you need specific weather, please tell me the date."
+    weather_report += "\n(For a forecast on a specific date, please tell me the date.)"
     return weather_report
 
 
@@ -290,7 +290,7 @@ async def get_weather(conn: "ConnectionHandler", location: str = None, lang: str
     if not city_info:
         return ActionResponse(
             Action.REQLLM,
-            f"Not yet. {location} The weather.（Urban not found or weather service not available）, Please try again later.",
+            f"Weather service is unavailable for {location}. Please try again later.",
             None,
         )
     weather_data = await fetch_weather_data(city_info, api_key, api_host)
@@ -302,18 +302,18 @@ async def get_weather(conn: "ConnectionHandler", location: str = None, lang: str
         if not soup:
             return ActionResponse(Action.REQLLM, None, "Failed to request weather data")
         city_name, current_abstract, current_basic, temps_list = parse_weather_info(soup)
-        weather_report = f"What is your location?: {city_name}\n\nCurrent weather: {current_abstract}\n"
+        weather_report = f"Location: {city_name}\n\nCurrent weather: {current_abstract}\n"
         if current_basic:
             weather_report += "Detailed parameters:\n"
             weather_report += "".join(
                 f"  · {key}: {value}\n" for key, value in current_basic.items() if value != "0"
             )
-        weather_report += "\nFuture7Day forecast:\n"
+        weather_report += "\n7-day forecast:\n"
         weather_report += "".join(
             f"{date}: {weather}, Temperature {low}~{high}\n"
             for date, weather, high, low in temps_list
         )
-        weather_report += "\n（If you need specific weather, please tell me the date."
+        weather_report += "\n(For a forecast on a specific date, please tell me the date.)"
 
     # Cache full weather report
     cache_manager.set(CacheType.WEATHER, weather_cache_key, weather_report)

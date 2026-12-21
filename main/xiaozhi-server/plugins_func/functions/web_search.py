@@ -63,7 +63,7 @@ async def _search_metaso(api_key: str, query: str, max_results: int) -> str:
     if not webpages:
         return "No search results found."
 
-    lines = ["【Online search results"]
+    lines = ["Online search results:"]
     for i, item in enumerate(webpages, 1):
         title = item.get("title", "Untitled")
         snippet = item.get("summary", "")
@@ -101,7 +101,7 @@ async def _search_tavily(api_key: str, query: str, max_results: int) -> str:
         return "No search results found."
 
     answer = data.get("answer", "")
-    lines = [f"【Online search results】\nSummary: {answer}"]
+    lines = [f"Online search results:\nSummary: {answer}"]
     # for i, item in enumerate(results, 1):
     # title = item.get("title", "Untitled")
     # summary = item.get("content", "")
@@ -132,13 +132,13 @@ async def _search_serply(api_key: str, query: str, max_results: int) -> str:
         logger.bind(tag=TAG).error(
             f"SerplySearch Failed | status: {response.status_code} | detail: {detail}"
         )
-        return "Network search request failed, checkAPI KeyCorrect."
+        return "Web search authentication failed. Please check your API key."
 
     results = data.get("results", [])
     if not results:
         return "No search results found."
 
-    lines = ["【Online search results"]
+    lines = ["Online search results:"]
     for i, item in enumerate(results[:max_results], 1):
         title = item.get("title", "Untitled")
         snippet = item.get("description", "")
@@ -175,18 +175,18 @@ async def _search_outcrawl(api_key: str, query: str, max_results: int) -> str:
         )
         if code == "quota_exceeded":
             # ThecodeCovers both situations: requested maximum flow per minute, or monthlycreditsExhaustion
-            return "The network search is restricted or the amount is exhausted, please try again or check laterOutcrawlaccount balance."
+            return "Web search quota exceeded or rate limit reached. Please try again later or check your Outcrawl account balance."
         if code == "unauthorized":
-            return "Network search request failed, checkAPI KeyCorrect."
+            return "Web search authentication failed. Please check your API key."
         # Othercode（bad_request、no_capacity、search_refused、internalWait
         # Mostly for input problems or temporary service-end malfunctions, lead to retry
-        return "The online search request failed, please try again later."
+        return "Web search request failed. Please try again later."
 
     hits = data.get("hits", [])
     if not hits:
         return "No search results found."
 
-    lines = ["【Online search results"]
+    lines = ["Online search results:"]
     for i, item in enumerate(hits[:max_results], 1):
         title = item.get("title") or "Untitled"
         snippet = item.get("snippet", "")
@@ -221,18 +221,18 @@ async def _search_specstream(api_key: str, query: str, max_results: int) -> str:
             f"SpecStreamSearch Failed | status: {response.status_code} | code: {code} | detail: {detail}"
         )
         if code in ("missing_api_key", "invalid_token"):
-            return "Network search request failed, checkAPI KeyCorrect."
+            return "Web search authentication failed. Please check your API key."
         if code in ("insufficient_balance", "payment_required"):
-            return "We've run out of online search lines. Check it out.SpecStreamaccount balance."
+            return "Your SpecStream search quota is exhausted. Please check your account balance."
         # Othercode（rate_limited、capacity、bad_request) Unanimously guide the retest
-        return "The online search request failed, please try again later."
+        return "Web search request failed. Please try again later."
 
     page = data.get("data") or {}
     sources = page.get("sources", [])
     if not sources:
         return "No search results found."
 
-    lines = ["【Online search results"]
+    lines = ["Online search results:"]
     answer = (page.get("answer") or {}).get("value", "")
     if answer:
         lines.append(f"Summary: {answer}")
@@ -282,7 +282,7 @@ async def web_search(conn: "ConnectionHandler", query: str = None):
         else:
             return ActionResponse(
                 Action.REQLLM,
-                f"Unconfigured or configured search source for network search is invalid（Current: {provider}）, Please check configuration.",
+                f"Web search provider '{provider}' is not configured or is invalid. Please check your configuration.",
                 None,
             )
         logger.bind(tag=TAG).info(f"Search result assembly complete:\n{result_text}")
@@ -291,7 +291,7 @@ async def web_search(conn: "ConnectionHandler", query: str = None):
         result_text = "The online search request is timed out, please try again later."
     except httpx.HTTPStatusError as e:
         logger.bind(tag=TAG).error(f"Network search request failed: {e}")
-        result_text = "The online search request failed, please try again later."
+        result_text = "Web search request failed. Please try again later."
     except Exception as e:
         logger.bind(tag=TAG).error(f"Network search anomaly: {e}")
         result_text = "The network search has an anomaly, so please try again later."
