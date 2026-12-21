@@ -621,6 +621,13 @@ databaseChangeLog:
             encoding: utf8
             path: classpath:db/changelog/202604161357.sql
   - changeSet:
+      id: 202612211900
+      author: OpenAI
+      changes:
+        - sqlFile:
+            encoding: utf8
+            path: classpath:db/changelog/202612211900.sql
+  - changeSet:
       id: 202604201719
       author: RanChen
       changes:
@@ -809,10 +816,3 @@ databaseChangeLog:
         - sqlFile:
             encoding: utf8
             path: classpath:db/changelog/202612081500.sql
-  - changeSet:
-      id: 202612211900
-      author: OpenAI
-      changes:
-        - sqlFile:
-            encoding: utf8
-            path: classpath:db/changelog/202612211900.sql
