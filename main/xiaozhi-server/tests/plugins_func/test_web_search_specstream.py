@@ -87,24 +87,24 @@ async def test_specstream_formats_answer_titles_dates_and_snippets_without_urls(
 
     result = await web_search_module._search_specstream("ss-key", "q", 2)
 
-    assert result == "【联网搜索结果】\n总结：多云\n1. 标题：标题一\n   日期：2026-11-10\n   摘要：摘要一\n2. 标题：无标题"
+    assert result == "Online search results:\nSummary: 多云\n1. Title: 标题一\n   Date: 2026-11-10\n   Summary: 摘要一\n2. Title: Untitled"
     assert "https://" not in result
 
 
 async def test_specstream_empty_sources(fake_http):
     fake_http.response = FakeResponse(payload={"data": {"answer": None, "sources": []}})
 
-    assert await web_search_module._search_specstream("ss-key", "q", 3) == "未找到相关搜索结果。"
+    assert await web_search_module._search_specstream("ss-key", "q", 3) == "No search results found."
 
 
 @pytest.mark.parametrize(
     ("status", "code", "message"),
     [
-        (401, "invalid_token", "联网搜索请求失败，请检查API Key是否正确。"),
-        (401, "missing_api_key", "联网搜索请求失败，请检查API Key是否正确。"),
-        (402, "insufficient_balance", "联网搜索额度已用完，请检查SpecStream账户余额。"),
-        (429, "rate_limited", "联网搜索请求失败，请稍后重试。"),
-        (503, "capacity", "联网搜索请求失败，请稍后重试。"),
+        (401, "invalid_token", "Web search authentication failed. Please check your API key."),
+        (401, "missing_api_key", "Web search authentication failed. Please check your API key."),
+        (402, "insufficient_balance", "Your SpecStream search quota is exhausted. Please check your account balance."),
+        (429, "rate_limited", "Web search request failed. Please try again later."),
+        (503, "capacity", "Web search request failed. Please try again later."),
     ],
 )
 async def test_specstream_error_code(fake_http, status, code, message):
@@ -124,5 +124,5 @@ async def test_web_search_dispatches_to_specstream(fake_http):
     response = await web_search_module.web_search(conn, "q")
 
     assert response.action == Action.REQLLM
-    assert response.result == "【联网搜索结果】\n1. 标题：T\n   摘要：S"
+    assert response.result == "Online search results:\n1. Title: T\n   Summary: S"
     assert fake_http.requests[0]["params"] == {"q": "q", "num": 3}

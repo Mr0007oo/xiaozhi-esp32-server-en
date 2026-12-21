@@ -180,8 +180,8 @@ def test_weather_report_keeps_pressure_and_precipitation():
         {"daily": []},
     )
 
-    assert "气压: 1003百帕" in report
-    assert "降水量: 0.0毫米" in report
+    assert "Pressure: 1003hPa" in report
+    assert "Precipitation: 0.0mm" in report
 
 
 async def test_weather_report_keeps_pressure_and_precipitation_in_flow(monkeypatch):
@@ -203,8 +203,8 @@ async def test_weather_report_keeps_pressure_and_precipitation_in_flow(monkeypat
         FakeConn({"get_weather": {"api_key": "k", "api_host": "h"}}), location="气压测试市"
     )
 
-    assert "气压: 1003百帕" in response.result
-    assert "降水量: 0.0毫米" in response.result
+    assert "Pressure: 1003hPa" in response.result
+    assert "Precipitation: 0.0mm" in response.result
 
 
 async def test_missing_fxlink_does_not_call_web_fallback(monkeypatch):
@@ -230,7 +230,7 @@ async def test_missing_fxlink_does_not_call_web_fallback(monkeypatch):
     )
 
     assert called == []
-    assert response.response == "请求天气数据失败"
+    assert response.response == "Failed to request weather data"
 
 
 async def test_city_not_found_message_does_not_blame_the_place_name(monkeypatch):
@@ -245,8 +245,8 @@ async def test_city_not_found_message_does_not_blame_the_place_name(monkeypatch)
         FakeConn({"get_weather": {"api_key": "k", "api_host": "h"}}), location="随便什么市"
     )
 
-    assert "请确认地点是否正确" not in response.result
-    assert "天气服务不可用" in response.result
+    assert "Please verify the location" not in response.result
+    assert "Weather service is unavailable" in response.result
 
 
 # ---------------------------------------------------------------------------
