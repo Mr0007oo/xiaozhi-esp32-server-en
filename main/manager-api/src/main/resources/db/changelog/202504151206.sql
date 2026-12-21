@@ -10,7 +10,7 @@ INSERT INTO `ai_tts_voice` VALUES
 ('TTS_EdgeTTS0003', 'TTS_EdgeTTS', 'Xiaoyi (Female)', 'zh-CN-XiaoyiNeural', 'Mandarin', NULL, NULL, 1, NULL, NULL, NULL, NULL),
 ('TTS_EdgeTTS0004', 'TTS_EdgeTTS', 'Yunjian (Male)', 'zh-CN-YunjianNeural', 'Mandarin', NULL, NULL, 1, NULL, NULL, NULL, NULL),
 ('TTS_EdgeTTS0005', 'TTS_EdgeTTS', 'Yunxi (Male)', 'zh-CN-YunxiNeural', 'Mandarin', NULL, NULL, 1, NULL, NULL, NULL, NULL),
-('TTS_EdgeTTS0006', 'TTS_EdgeTTS', 'Yunxi (Male)a', 'zh-CN-YunxiaNeural', 'Mandarin', NULL, NULL, 1, NULL, NULL, NULL, NULL),
+('TTS_EdgeTTS0006', 'TTS_EdgeTTS', 'Yunxia (Male)', 'zh-CN-YunxiaNeural', 'Mandarin', NULL, NULL, 1, NULL, NULL, NULL, NULL),
 ('TTS_EdgeTTS0007', 'TTS_EdgeTTS', 'Liaoning Xiaobei', 'zh-CN-liaoning-XiaobeiNeural', 'Liaoning dialect', NULL, NULL, 1, NULL, NULL, NULL, NULL),
 ('TTS_EdgeTTS0008', 'TTS_EdgeTTS', 'Shaanxi Xiaoni', 'zh-CN-shaanxi-XiaoniNeural', 'Shaanxi dialect', NULL, NULL, 1, NULL, NULL, NULL, NULL),
 ('TTS_EdgeTTS0009', 'TTS_EdgeTTS', 'Hiu Gaai (Female)', 'zh-HK-HiuGaaiNeural', 'Cantonese', 'General', 'Friendly, Positive', 1, NULL, NULL, NULL, NULL),
