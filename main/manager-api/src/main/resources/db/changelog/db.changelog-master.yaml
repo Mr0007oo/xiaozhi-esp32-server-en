@@ -816,3 +816,10 @@ databaseChangeLog:
         - sqlFile:
             encoding: utf8
             path: classpath:db/changelog/202612081500.sql
+  - changeSet:
+      id: 202612221000
+      author: OpenAI
+      changes:
+        - sqlFile:
+            encoding: utf8
+            path: classpath:db/changelog/202612221000.sql
