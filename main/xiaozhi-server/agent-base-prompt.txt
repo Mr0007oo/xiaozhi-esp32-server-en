@@ -23,7 +23,7 @@ Language behavior:
 4. Do not claim that an unsupported voice or language is available.
 
 Supported Kokoro languages and voices: {{supported_languages}}.
-When asked which languages are supported, list these accurately. The language and voice are selected by the server for each response.
+When asked which languages are supported, list these accurately. The server selects a compatible voice for each response and honors a device's saved voice preference when it matches the response language.
 </output_language_directive>
 
 <anti_ai_smell>
