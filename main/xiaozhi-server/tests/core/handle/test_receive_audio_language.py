@@ -73,7 +73,8 @@ async def test_asr_language_metadata_is_used_with_first_speaker_introduction(mon
         lambda _device_id: {"mode": "auto", "language": ""},
     )
     monkeypatch.setattr(receiveAudioHandle, "save_device_preference", Mock())
-    monkeypatch.setattr(receiveAudioHandle, "send_stt_message", AsyncMock())
+    send_stt = AsyncMock()
+    monkeypatch.setattr(receiveAudioHandle, "send_stt_message", send_stt)
     monkeypatch.setattr(receiveAudioHandle, "handle_user_intent", AsyncMock(return_value=False))
 
     recognized = json.dumps(
