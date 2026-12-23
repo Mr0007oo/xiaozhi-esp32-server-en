@@ -47,6 +47,10 @@ class TTSProviderBase(ABC):
         self.report_on_last = False
         # sentence_id Map to text for currentTTSGet the correct subtitle text
         self._sentence_text_map = {}
+        # Language is keyed by sentence_id so overlapping/aborted turns cannot
+        # change the voice selected for another turn on this connection.
+        self._turn_languages = {}
+        self.current_turn_language = None
         # Load replacement words for one-time regular replacement
         raw_words = config.get("correct_words", [])
         self.correct_words = {}
@@ -359,6 +363,14 @@ class TTSProviderBase(ABC):
         )
         self.audio_play_priority_thread.start()
 
+    def set_turn_language(self, sentence_id, language):
+        if not sentence_id or not language:
+            return
+        self._turn_languages[sentence_id] = language
+        if len(self._turn_languages) > 20:
+            oldest = next(iter(self._turn_languages))
+            self._turn_languages.pop(oldest, None)
+
     def store_tts_text(self, sentence_id, text):
         """Storage Assign sentence_id corresponding text, for flowTTSGet the correct subtitle text
 
@@ -406,6 +418,7 @@ class TTSProviderBase(ABC):
         while not self.conn.stop_event.is_set():
             try:
                 message = self.tts_text_queue.get(timeout=1)
+                self.current_turn_language = self._turn_languages.get(message.sentence_id)
                 if self.conn.client_abort:
                     logger.bind(tag=TAG).info("Interrupted message received. Over.TTSText Processing Liner")
                     continue
