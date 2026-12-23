@@ -27,7 +27,7 @@ LANGUAGE_PROFILES = {
 }
 
 ALIASES = {
-    "en": "en-us", "english": "en-us", "american english": "en-us", "english us": "en-us",
+    "en": "en-us", "eng": "en-us", "english": "en-us", "american english": "en-us", "english us": "en-us",
     "us english": "en-us", "british english": "en-gb", "english uk": "en-gb",
     "uk english": "en-gb", "spanish": "es", "espanol": "es", "español": "es",
     "french": "fr", "francais": "fr", "français": "fr",
@@ -36,7 +36,7 @@ ALIASES = {
     "brazilian portuguese": "pt-br", "português": "pt-br",
     "chinese": "zh", "mandarin": "zh", "中文": "zh",
     "spa": "es", "fra": "fr", "fre": "fr", "hin": "hi", "ita": "it",
-    "jpn": "ja", "pt": "pt-br", "por": "pt-br", "zho": "zh", "chi": "zh", "cmn": "zh",
+    "jpn": "ja", "por": "pt-br", "zho": "zh", "chi": "zh", "cmn": "zh",
 }
 
 _STORE_LOCK = threading.RLock()
