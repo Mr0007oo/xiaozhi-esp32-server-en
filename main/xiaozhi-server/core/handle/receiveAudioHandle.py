@@ -85,16 +85,17 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     # Resolve response language before intent handling and LLM generation.
     # Manual preferences are loaded per device; automatic mode follows each
     # utterance's ASR language metadata (with a conservative text fallback).
+    device_id = getattr(conn, "device_id", None)
     preference = getattr(conn, "language_preference", {"mode": "auto", "language": ""})
-    if conn.device_id:
-        preference = load_device_preference(conn.device_id)
+    if device_id:
+        preference = load_device_preference(device_id)
     language_command = parse_language_command(actual_text)
     if language_command:
         mode, selected_language = language_command
         preference = {"mode": mode, "language": selected_language or ""}
         conn.language_preference = preference
         try:
-            save_device_preference(conn.device_id, mode, selected_language)
+            save_device_preference(device_id, mode, selected_language)
         except Exception as exc:
             conn.logger.bind(tag=TAG).warning(f"Could not persist device language preference: {exc}")
 
@@ -139,7 +140,7 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     try:
         enhanced_prompt = conn.prompt_manager.build_enhanced_prompt(
             conn.config.get("prompt", ""),
-            conn.device_id,
+            device_id,
             conn.client_ip,
             emoji_enabled=(conn.features or {}).get("emoji", True),
             response_language=response_language,
