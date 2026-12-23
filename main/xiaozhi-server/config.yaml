@@ -1111,8 +1111,8 @@ TTS:
     type: custom
     method: POST
     url: "http://127.0.0.1:8880/v1/audio/speech"
-  # Dynamically choose Kokoro lang_code and voice from each conversation turn.
-  dynamic_language: true
+    # Dynamically choose Kokoro lang_code and voice from each conversation turn.
+    dynamic_language: true
     params: # Custom request parameters
       input: "{prompt_text}"
       response_format: "mp3"
