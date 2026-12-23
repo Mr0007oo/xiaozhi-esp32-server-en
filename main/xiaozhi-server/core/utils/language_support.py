@@ -123,11 +123,11 @@ def parse_language_command(text: str) -> tuple[str, str | None] | None:
         return ("auto", None)
 
     manual_patterns = (
-        r"\b(?:speak|reply|respond|talk|switch|change|set)(?:\s+the)?(?:\s+response)?\s+language\s+(?:to|in)\s+(.+)$",
-        r"\b(?:speak|reply|respond|talk)\s+(?:in|using)\s+(.+)$",
+        r"\b(?:speak|reply|respond|answer|talk|switch|change|set)(?:\s+the)?(?:\s+response)?\s+language\s+(?:to|in)\s+(.+)$",
+        r"\b(?:speak|reply|respond|answer|talk)\s+(?:in|using)\s+(.+)$",
         r"\b(?:switch|change)\s+to\s+(.+)$",
         r"\b(.+?)\s+mein\s+baat\s+karo\b",
-        r"\b(.+?)\s+में\s+बात\s+करो\b",
+        r"\b(.+?)\s+में\s+(?:बात\s+करो|बोलो)\b",
     )
     for pattern in manual_patterns:
         match = re.search(pattern, value)
