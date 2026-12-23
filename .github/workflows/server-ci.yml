@@ -39,7 +39,7 @@ jobs:
           cache: pip
           cache-dependency-path: main/xiaozhi-server/requirements.txt
       - name: Install test runner
-        run: python -m pip install --upgrade pip pytest pytest-asyncio
+        run: python -m pip install --upgrade pip pytest pytest-asyncio pyyaml
       - name: Compile server Python sources
         working-directory: main/xiaozhi-server
         run: python -m compileall -q core plugins_func config
@@ -55,6 +55,28 @@ jobs:
   manager-api:
     name: Manager API tests (Java 21)
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: "123456"
+          MYSQL_DATABASE: xiaozhi_esp32_server
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -p123456"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
