@@ -29,6 +29,7 @@ def make_connection():
     conn.change_system_prompt = Mock()
     conn.tts = Mock()
     conn.executor = Mock()
+    conn.chat = Mock()
     conn.headers = Mock()
     conn.sentence_id = None
     conn.client_abort = False
