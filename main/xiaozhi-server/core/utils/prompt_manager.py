@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from core.connection import ConnectionHandler
 from config.logger import setup_logging
 from jinja2 import Template
-from core.utils.language_support import supported_language_names
+from core.utils.language_support import LANGUAGE_PROFILES, voices_for_language
 
 TAG = __name__
 
@@ -298,7 +298,10 @@ class PromptManager:
                 .get("language")
                 or "Chinese"
             )
-            supported_languages = ", ".join(supported_language_names())
+            supported_languages = "; ".join(
+                f"{profile['name']}: {', '.join(voices_for_language(language))}"
+                for language, profile in LANGUAGE_PROFILES.items()
+            )
             self.logger.bind(tag=TAG).debug(f"Fetched Selected Language: {language}")
 
             # Replace Template Variables

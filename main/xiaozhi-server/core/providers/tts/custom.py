@@ -5,7 +5,7 @@ import requests
 from config.logger import setup_logging
 from datetime import datetime
 from core.providers.tts.base import TTSProviderBase
-from core.utils.language_support import profile_for_language
+from core.utils.language_support import normalize_voice, profile_for_language
 
 TAG = __name__
 logger = setup_logging()
@@ -58,7 +58,11 @@ class TTSProvider(TTSProviderBase):
         is_kokoro_speech_api = "/v1/audio/speech" in (self.url or "")
         if profile and is_kokoro_speech_api:
             request_params["lang_code"] = profile["lang_code"]
-            request_params["voice"] = profile["voice"]
+            selected_voice = normalize_voice(
+                getattr(self, "current_turn_voice", None),
+                self.current_turn_language,
+            )
+            request_params["voice"] = selected_voice or profile["voice"]
 
         if self.method.upper() == "POST":
             resp = requests.post(

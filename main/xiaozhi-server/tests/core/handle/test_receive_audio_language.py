@@ -87,3 +87,24 @@ async def test_asr_language_metadata_is_used_with_first_speaker_introduction(mon
     assert conn.tts.set_turn_language.call_args.args[1] == "fr"
     send_stt.assert_awaited_once_with(conn, "bonjour tout le monde")
     conn.executor.submit.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_voice_command_is_persisted_and_attached_to_turn(monkeypatch):
+    conn = make_connection()
+    monkeypatch.setattr(
+        receiveAudioHandle, "load_device_preference",
+        lambda _device_id: {"mode": "auto", "language": ""},
+    )
+    save_preference = Mock()
+    monkeypatch.setattr(receiveAudioHandle, "save_device_preference", save_preference)
+    monkeypatch.setattr(receiveAudioHandle, "send_stt_message", AsyncMock())
+    intent = AsyncMock(return_value=False)
+    monkeypatch.setattr(receiveAudioHandle, "handle_user_intent", intent)
+
+    await receiveAudioHandle.startToChat(conn, "Use voice af_sarah")
+
+    assert conn.language_preference["voice"] == "af_sarah"
+    save_preference.assert_called_once_with("device-1", "auto", None, "af_sarah")
+    assert conn.tts.set_turn_language.call_args.args[2] == "af_sarah"
+    intent.assert_not_awaited()

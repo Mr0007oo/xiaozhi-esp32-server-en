@@ -26,6 +26,37 @@ LANGUAGE_PROFILES = {
     "zh": {"name": "Chinese (Mandarin)", "prompt_name": "Chinese", "lang_code": "z", "voice": "zf_xiaobei"},
 }
 
+
+# Verified against the running Kokoro /v1/audio/voices endpoint. These are
+# voice IDs, not language names; several voices can share one language family.
+KOKORO_VOICES = {
+    "a": (
+        "af_alloy", "af_amelia_inno", "af_aoede", "af_bella", "af_goodall_inno",
+        "af_heart", "af_jadzia", "af_jessica", "af_kore", "af_nicole", "af_nova",
+        "af_river", "af_sarah", "af_sky", "af_v0", "af_v0bella", "af_v0irulan",
+        "af_v0nicole", "af_v0sarah", "af_v0sky", "am_adam", "am_echo", "am_eric",
+        "am_fenrir", "am_liam", "am_michael", "am_onyx", "am_price_inno", "am_puck",
+        "am_santa", "am_v0adam", "am_v0gurney", "am_v0michael",
+    ),
+    "b": ("bf_alice", "bf_emma", "bf_isabella", "bf_lily", "bf_v0emma", "bf_v0isabella", "bm_atten_inno", "bm_daniel", "bm_fable", "bm_george", "bm_lewis", "bm_v0george", "bm_v0lewis"),
+    "e": ("ef_dora", "em_alex", "em_santa"),
+    "f": ("ff_siwis",),
+    "h": ("hf_alpha", "hf_beta", "hm_omega", "hm_psi"),
+    "i": ("if_sara", "im_nicola"),
+    "j": ("jf_alpha", "jf_gongitsune", "jf_nezumi", "jf_tebukuro", "jm_kumo"),
+    "p": ("pf_dora", "pm_alex", "pm_santa"),
+    "z": ("zf_xiaobei", "zf_xiaoni", "zf_xiaoxiao", "zf_xiaoyi", "zm_yunjian", "zm_yunxi", "zm_yunxia", "zm_yunyang"),
+}
+VOICE_LANGUAGE_CODES = {
+    voice: language_code
+    for language_code, voice_ids in KOKORO_VOICES.items()
+    for voice in voice_ids
+}
+LANGUAGE_CODE_TO_PROFILE = {
+    profile["lang_code"]: language
+    for language, profile in LANGUAGE_PROFILES.items()
+}
+
 ALIASES = {
     "en": "en-us", "eng": "en-us", "english": "en-us", "american english": "en-us", "english us": "en-us",
     "us english": "en-us", "british english": "en-gb", "english uk": "en-gb",
@@ -44,6 +75,44 @@ _STORE_LOCK = threading.RLock()
 
 def supported_language_names() -> list[str]:
     return [profile["name"] for profile in LANGUAGE_PROFILES.values()]
+
+
+def voices_for_language(language: Any) -> tuple[str, ...]:
+    profile = profile_for_language(language)
+    return KOKORO_VOICES.get(profile["lang_code"], ()) if profile else ()
+
+
+def supported_voice_names() -> list[str]:
+    return [voice for voices in KOKORO_VOICES.values() for voice in voices]
+
+
+def normalize_voice(value: Any, language: Any = None) -> str | None:
+    if value is None:
+        return None
+    voice = str(value).strip().lower()
+    code = VOICE_LANGUAGE_CODES.get(voice)
+    if code is None:
+        return None
+    profile = profile_for_language(language) if language is not None else None
+    if profile and profile["lang_code"] != code:
+        return None
+    return voice
+
+
+def language_for_voice(value: Any) -> str | None:
+    voice = normalize_voice(value)
+    code = VOICE_LANGUAGE_CODES.get(voice) if voice else None
+    return LANGUAGE_CODE_TO_PROFILE.get(code) if code else None
+
+
+def parse_voice_command(text: str) -> str | None:
+    """Extract a known Kokoro voice ID from an explicit voice-selection request."""
+    value = (text or "").strip().lower()
+    match = re.search(
+        r"\b(?:use|select|choose|set|switch(?:\s+to)?)\s+(?:the\s+)?(?:kokoro\s+)?voice\s+(?:to\s+)?([a-z]{2}_[a-z0-9_]+)\b",
+        value,
+    )
+    return normalize_voice(match.group(1)) if match else None
 
 
 def normalize_language(value: Any) -> str | None:
@@ -155,19 +224,28 @@ def _preference_path() -> Path:
 
 def load_device_preference(device_id: str | None) -> dict[str, str]:
     if not device_id:
-        return {"mode": "auto", "language": ""}
+        return {"mode": "auto", "language": "", "voice": ""}
     with _STORE_LOCK:
         try:
             data = json.loads(_preference_path().read_text(encoding="utf-8"))
             value = data.get(str(device_id), {})
             mode = "manual" if value.get("mode") == "manual" else "auto"
             language = normalize_language(value.get("language")) or ""
-            return {"mode": mode, "language": language if mode == "manual" else ""}
+            result = {"mode": mode, "language": language if mode == "manual" else ""}
+            voice = normalize_voice(value.get("voice")) or ""
+            if voice:
+                result["voice"] = voice
+            return result
         except (FileNotFoundError, json.JSONDecodeError, OSError, AttributeError):
             return {"mode": "auto", "language": ""}
 
 
-def save_device_preference(device_id: str | None, mode: str, language: str | None = None) -> None:
+def save_device_preference(
+    device_id: str | None,
+    mode: str,
+    language: str | None = None,
+    voice: str | None = None,
+) -> None:
     if not device_id:
         return
     if mode not in {"auto", "manual"}:
@@ -183,7 +261,13 @@ def save_device_preference(device_id: str | None, mode: str, language: str | Non
         except json.JSONDecodeError:
             # Do not silently overwrite a corrupt preference store.
             raise ValueError(f"Invalid language preference store: {path}")
-        data[str(device_id)] = {"mode": mode, "language": normalized or ""}
+        previous = data.get(str(device_id), {})
+        selected_voice = normalize_voice(voice) if voice is not None else normalize_voice(previous.get("voice"))
+        data[str(device_id)] = {
+            "mode": mode,
+            "language": normalized or "",
+            "voice": selected_voice or "",
+        }
         fd, temporary = tempfile.mkstemp(prefix=path.name + ".", dir=str(path.parent))
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as handle:
