@@ -11,6 +11,13 @@ from core.handle.abortHandle import handleAbortMessage
 from core.handle.intentHandler import handle_user_intent
 from core.utils.output_counter import check_device_output_limit
 from core.handle.sendAudioHandle import send_stt_message, SentenceType
+from core.utils.language_support import (
+    detect_language,
+    load_device_preference,
+    parse_language_command,
+    profile_for_language,
+    save_device_preference,
+)
 
 TAG = __name__
 
@@ -47,11 +54,14 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     # Check if input isJSONFormat (includes speaking person information)
     speaker_name = None
     actual_text = text
+    detected_language = None
 
     try:
         # Try ParsingJSONFormat input
         if text.strip().startswith("{") and text.strip().endswith("}"):
             data = json.loads(text)
+            if isinstance(data, dict):
+                detected_language = data.get("language") or data.get("lang")
             if "speaker" in data and "content" in data:
                 speaker_name = data["speaker"]
                 actual_content = data["content"]
@@ -71,6 +81,38 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     except (json.JSONDecodeError, KeyError):
         # Continue with original text if parse failed
         pass
+
+    # Resolve response language before intent handling and LLM generation.
+    # Manual preferences are loaded per device; automatic mode follows each
+    # utterance's ASR language metadata (with a conservative text fallback).
+    preference = getattr(conn, "language_preference", {"mode": "auto", "language": ""})
+    if conn.device_id:
+        preference = load_device_preference(conn.device_id)
+    language_command = parse_language_command(actual_text)
+    if language_command:
+        mode, selected_language = language_command
+        preference = {"mode": mode, "language": selected_language or ""}
+        conn.language_preference = preference
+        try:
+            save_device_preference(conn.device_id, mode, selected_language)
+        except Exception as exc:
+            conn.logger.bind(tag=TAG).warning(f"Could not persist device language preference: {exc}")
+
+    configured_language = (
+        conn.config.get("TTS", {})
+        .get(conn.config.get("selected_module", {}).get("TTS", ""), {})
+        .get("language")
+        or "English"
+    )
+    if preference.get("mode") == "manual" and preference.get("language"):
+        language_key = preference["language"]
+    else:
+        language_key = detect_language(actual_text, detected_language, configured_language)
+    language_profile = profile_for_language(language_key)
+    response_language = (
+        language_profile["prompt_name"] if language_profile else configured_language
+    )
+    conn.current_turn_language = language_key
 
     # Speecher ' s name for introduction; voice-printed identity Move! speaker Quickshot, no connection.
     conn.current_speaker = speaker_name
@@ -92,8 +134,26 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
         # For barge-in, sentence_id has not advanced yet, so residual audio would otherwise be attributed to the previous sentence.
         await handleAbortMessage(conn, from_device=False)
 
-    # First, an intent analysis, using the actual text
-    intent_handled = await handle_user_intent(conn, actual_text, speaker=speaker)
+    # Apply the turn language to the system prompt. The cache key includes
+    # response_language, so one device's prompt cannot reuse another language.
+    try:
+        enhanced_prompt = conn.prompt_manager.build_enhanced_prompt(
+            conn.config.get("prompt", ""),
+            conn.device_id,
+            conn.client_ip,
+            emoji_enabled=(conn.features or {}).get("emoji", True),
+            response_language=response_language,
+        )
+        if enhanced_prompt:
+            conn.change_system_prompt(enhanced_prompt)
+    except Exception as exc:
+        conn.logger.bind(tag=TAG).warning(f"Could not update response language prompt: {exc}")
+
+    # Language-switch commands are handled locally; do not let an unrelated
+    # intent plugin intercept them.
+    intent_handled = False if language_command else await handle_user_intent(
+        conn, actual_text, speaker=speaker
+    )
 
     if intent_handled:
         # If the intention is taken care of, we don't talk. days
@@ -107,6 +167,8 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     sentence_id = uuid.uuid4().hex
     conn.sentence_id = sentence_id
     conn.client_abort = False
+    if conn.tts is not None and hasattr(conn.tts, "set_turn_language"):
+        conn.tts.set_turn_language(sentence_id, language_key)
     conn.executor.submit(
         conn.chat, actual_text, depth=0, speaker=speaker,
         current_sentence_id=sentence_id,
