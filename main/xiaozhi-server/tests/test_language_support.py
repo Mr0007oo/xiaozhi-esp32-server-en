@@ -31,6 +31,13 @@ def test_script_and_lexical_detection():
     assert detect_language("bonjour, merci") == "fr"
     assert detect_language("ciao, grazie") == "it"
     assert detect_language("olá, obrigado") == "pt-br"
+    assert detect_language("Bonjour, comment allez-vous?") == "fr"
+    assert detect_language("Merci!") == "fr"
+    assert detect_language("Hola, ¿cómo estás?") == "es"
+    assert detect_language("Gracias!") == "es"
+    assert detect_language("Ciao, come stai?") == "it"
+    assert detect_language("Olá, tudo bem?") == "pt-br"
+    assert detect_language("s'il vous plaît, merci!") == "fr"
 
 
 def test_language_switch_commands():
