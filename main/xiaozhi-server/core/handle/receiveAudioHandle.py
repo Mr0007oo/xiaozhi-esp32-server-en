@@ -143,6 +143,7 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
             conn.client_ip,
             emoji_enabled=(conn.features or {}).get("emoji", True),
             response_language=response_language,
+            language_mode=preference.get("mode", "auto"),
         )
         if enhanced_prompt:
             conn.change_system_prompt(enhanced_prompt)
