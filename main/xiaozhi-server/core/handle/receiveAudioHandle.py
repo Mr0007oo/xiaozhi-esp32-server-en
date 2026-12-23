@@ -54,32 +54,35 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     # Check if input isJSONFormat (includes speaking person information)
     speaker_name = None
     actual_text = text
+    language_detection_text = text
     detected_language = None
 
     try:
-        # Try ParsingJSONFormat input
-        if text.strip().startswith("{") and text.strip().endswith("}"):
+        # Try Parsing JSON input (speaker identity and ASR language metadata).
+        if isinstance(text, str) and text.strip().startswith("{") and text.strip().endswith("}"):
             data = json.loads(text)
             if isinstance(data, dict):
                 detected_language = data.get("language") or data.get("lang")
-            if "speaker" in data and "content" in data:
-                speaker_name = data["speaker"]
-                actual_content = data["content"]
-                conn.logger.bind(tag=TAG).info(f"Received speaker information: {speaker_name}")
+                if "speaker" in data and "content" in data:
+                    speaker_name = data["speaker"]
+                    actual_content = data["content"]
+                    language_detection_text = actual_content
+                    conn.logger.bind(tag=TAG).info(f"Received speaker information: {speaker_name}")
 
-                # Send the {"speaker": ...} JSON only when the speaker first appears, so the model is called once.
-                # Next wheel down to plain text, avoiding repetition of name-inducing models in each round
-                if speaker_name not in conn.introduced_speakers:
-                    conn.introduced_speakers.add(speaker_name)
-                    actual_text = text
-                else:
-                    actual_text = actual_content
-            elif "content" in data:
-                # FunASR returns {"content", "language", "emotion"}; pass only the recognition text to the LLM.
-                # Or the whole paragraph. JSON It'll enter the history of dialogue.
-                actual_text = data["content"]
-    except (json.JSONDecodeError, KeyError):
-        # Continue with original text if parse failed
+                    # Send the speaker JSON only on first introduction so the model
+                    # receives identity context once; language detection still uses
+                    # the actual recognized utterance rather than the JSON wrapper.
+                    if speaker_name not in conn.introduced_speakers:
+                        conn.introduced_speakers.add(speaker_name)
+                        actual_text = text
+                    else:
+                        actual_text = actual_content
+                elif "content" in data:
+                    # FunASR and Whisper verbose_json return content plus language metadata.
+                    actual_text = data["content"]
+                    language_detection_text = actual_text
+    except (json.JSONDecodeError, KeyError, TypeError):
+        # Continue with original text if parsing failed.
         pass
 
     # Resolve response language before intent handling and LLM generation.
@@ -89,7 +92,7 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     preference = getattr(conn, "language_preference", {"mode": "auto", "language": ""})
     if device_id:
         preference = load_device_preference(device_id)
-    language_command = parse_language_command(actual_text)
+    language_command = parse_language_command(language_detection_text)
     if language_command:
         mode, selected_language = language_command
         preference = {"mode": mode, "language": selected_language or ""}
@@ -108,7 +111,7 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     if preference.get("mode") == "manual" and preference.get("language"):
         language_key = preference["language"]
     else:
-        language_key = detect_language(actual_text, detected_language, configured_language)
+        language_key = detect_language(language_detection_text, detected_language, configured_language)
     language_profile = profile_for_language(language_key)
     response_language = (
         language_profile["prompt_name"] if language_profile else configured_language
