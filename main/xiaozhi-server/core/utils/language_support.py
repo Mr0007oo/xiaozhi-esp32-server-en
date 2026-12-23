@@ -27,12 +27,12 @@ LANGUAGE_PROFILES = {
 }
 
 ALIASES = {
-    "english": "en-us", "american english": "en-us", "english us": "en-us",
+    "en": "en-us", "english": "en-us", "american english": "en-us", "english us": "en-us",
     "us english": "en-us", "british english": "en-gb", "english uk": "en-gb",
     "uk english": "en-gb", "spanish": "es", "espanol": "es", "español": "es",
     "french": "fr", "francais": "fr", "français": "fr",
     "hindi": "hi", "हिंदी": "hi", "italian": "it", "italiano": "it",
-    "japanese": "ja", "日本語": "ja", "portuguese": "pt-br",
+    "japanese": "ja", "日本語": "ja", "pt": "pt-br", "portuguese": "pt-br",
     "brazilian portuguese": "pt-br", "português": "pt-br",
     "chinese": "zh", "mandarin": "zh", "中文": "zh",
 }
