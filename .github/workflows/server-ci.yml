@@ -49,6 +49,9 @@ jobs:
           python -m pip install pytest==8.3.5 pytest-asyncio==0.25.3 pyyaml freezegun
           grep -vE '^(torch|torchaudio|silero_vad|opuslib_next|funasr|transformers|modelscope|vosk)' requirements.txt > /tmp/ci-requirements.txt
           python -m pip install -r /tmp/ci-requirements.txt
+      - name: Validate server YAML configuration
+        working-directory: main/xiaozhi-server
+        run: python -c "import yaml; yaml.safe_load(open('config.yaml', encoding='utf-8'))"
       - name: Prepare isolated test configuration
         working-directory: main/xiaozhi-server
         run: |
