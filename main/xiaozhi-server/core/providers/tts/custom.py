@@ -5,6 +5,7 @@ import requests
 from config.logger import setup_logging
 from datetime import datetime
 from core.providers.tts.base import TTSProviderBase
+from core.utils.language_support import profile_for_language
 
 TAG = __name__
 logger = setup_logging()
@@ -18,6 +19,7 @@ class TTSProvider(TTSProviderBase):
         self.audio_file_type = config.get("format", "wav")
         self.output_file = config.get("output_dir", "tmp/")
         self.params = config.get("params")
+        configured_dynamic_language = config.get("dynamic_language")
 
         if isinstance(self.params, str):
             try:
@@ -26,6 +28,19 @@ class TTSProvider(TTSProviderBase):
                 raise ValueError("Invalid Custom TTS configuration: could not parse the string as an object.")
         elif not isinstance(self.params, dict):
             raise TypeError("Invalid Custom TTS configuration parameters. Please refer to the configuration documentation.")
+
+        if configured_dynamic_language is None:
+            # Auto-enable only for Kokoro-compatible speech endpoints. Other
+            # CustomTTS integrations keep their original request parameters.
+            self.dynamic_language = (
+                "v1/audio/speech" in str(self.url)
+                and "lang_code" in self.params
+                and "voice" in self.params
+            )
+        elif isinstance(configured_dynamic_language, bool):
+            self.dynamic_language = configured_dynamic_language
+        else:
+            self.dynamic_language = str(configured_dynamic_language).strip().lower() in {"1", "true", "yes", "on"}
 
     def generate_filename(self):
         return os.path.join(self.output_file, f"tts-{datetime.now().date()}@{uuid.uuid4().hex}.{self.audio_file_type}")
@@ -36,6 +51,14 @@ class TTSProvider(TTSProviderBase):
             if isinstance(v, str) and "{prompt_text}" in v:
                 v = v.replace("{prompt_text}", text)
             request_params[k] = v
+
+        # The base TTS worker sets this from the current sentence_id. It is
+        # connection-local and cannot leak a voice between devices.
+        profile = profile_for_language(self.current_turn_language)
+        is_kokoro_speech_api = "/v1/audio/speech" in (self.url or "")
+        if profile and is_kokoro_speech_api:
+            request_params["lang_code"] = profile["lang_code"]
+            request_params["voice"] = profile["voice"]
 
         if self.method.upper() == "POST":
             resp = requests.post(
