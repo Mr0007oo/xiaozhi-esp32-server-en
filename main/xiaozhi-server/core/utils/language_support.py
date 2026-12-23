@@ -35,6 +35,8 @@ ALIASES = {
     "japanese": "ja", "日本語": "ja", "pt": "pt-br", "portuguese": "pt-br",
     "brazilian portuguese": "pt-br", "português": "pt-br",
     "chinese": "zh", "mandarin": "zh", "中文": "zh",
+    "spa": "es", "fra": "fr", "fre": "fr", "hin": "hi", "ita": "it",
+    "jpn": "ja", "pt": "pt-br", "por": "pt-br", "zho": "zh", "chi": "zh", "cmn": "zh",
 }
 
 _STORE_LOCK = threading.RLock()
@@ -98,7 +100,7 @@ def _script_language(text: str) -> str | None:
         return "pt-br"
     if re.search(r"[ìòù]", text.lower()):
         return "it"
-    return "en-us" if re.search(r"[A-Za-z]", text) else None
+    return None
 
 
 def detect_language(text: str, asr_language: Any = None, fallback: str = "en-us") -> str:
