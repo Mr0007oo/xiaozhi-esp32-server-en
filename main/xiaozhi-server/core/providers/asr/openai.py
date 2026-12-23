@@ -1,5 +1,6 @@
 import time
 import os
+import json
 from config.logger import setup_logging
 from typing import Optional, Tuple, List
 from core.providers.asr.dto.dto import InterfaceType
@@ -15,7 +16,8 @@ class ASRProvider(ASRProviderBase):
         self.interface_type = InterfaceType.NON_STREAM
         self.api_key = config.get("api_key")
         self.api_url = config.get("base_url")
-        self.model = config.get("model_name")        
+        self.model = config.get("model_name")
+        self.config_response_format = config.get("response_format")
         self.output_dir = config.get("output_dir")
         self.delete_audio_file = delete_audio_file
 
@@ -37,9 +39,14 @@ class ASRProvider(ASRProviderBase):
             }
             
             # Pass the model name using the data parameter.
-            data = {
-                "model": self.model
-            }
+            data = {"model": self.model}
+            response_format = self.config_response_format if hasattr(self, "config_response_format") else None
+            if response_format is None and "whisper" in str(self.model or "").lower():
+                # Whisper-compatible endpoints (including Groq) expose the detected
+                # language in verbose_json. Keep non-Whisper models on their old API.
+                response_format = "verbose_json"
+            if response_format:
+                data["response_format"] = response_format
 
 
             with open(file_path, "rb") as audio_file:  #Use a with statement to ensure the file is closed.
@@ -59,7 +66,13 @@ class ASRProvider(ASRProviderBase):
                 )
 
             if response.status_code == 200:
-                text = response.json().get("text", "")
+                payload = response.json()
+                text = payload.get("text", "") if isinstance(payload, dict) else ""
+                language = payload.get("language") if isinstance(payload, dict) else None
+                if language:
+                    return json.dumps(
+                        {"content": text, "language": language}, ensure_ascii=False
+                    ), file_path
                 return text, file_path
             else:
                 raise Exception(f"API request failed: {response.status_code} - {response.text}")
