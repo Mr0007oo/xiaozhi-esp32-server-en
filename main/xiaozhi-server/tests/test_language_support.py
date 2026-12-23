@@ -39,6 +39,19 @@ def test_language_switch_commands():
     assert parse_language_command("Answer me in French") == ("manual", "fr")
     assert parse_language_command("Switch to French") == ("manual", "fr")
     assert parse_language_command("Switch to Hindi please") == ("manual", "hi")
+    commands = {
+        "Switch to English": "en-us",
+        "Switch to British English": "en-gb",
+        "Can you speak Spanish?": "es",
+        "Answer in French": "fr",
+        "Please speak in Hindi": "hi",
+        "Reply in Italian": "it",
+        "Speak Japanese": "ja",
+        "Switch to Portuguese": "pt-br",
+        "Switch to Mandarin": "zh",
+    }
+    for command, expected in commands.items():
+        assert parse_language_command(command) == ("manual", expected)
     assert parse_language_command("Hindi mein baat karo") == ("manual", "hi")
     assert parse_language_command("switch to automatic") == ("auto", None)
     assert parse_language_command("What does automatic mode do?") is None
