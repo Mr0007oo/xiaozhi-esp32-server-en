@@ -38,6 +38,7 @@ def test_language_switch_commands():
     assert parse_language_command("Can you speak Hindi?") == ("manual", "hi")
     assert parse_language_command("Answer me in French") == ("manual", "fr")
     assert parse_language_command("Switch to French") == ("manual", "fr")
+    assert parse_language_command("Switch to Hindi please") == ("manual", "hi")
     assert parse_language_command("Hindi mein baat karo") == ("manual", "hi")
     assert parse_language_command("switch to automatic") == ("auto", None)
     assert parse_language_command("What does automatic mode do?") is None
