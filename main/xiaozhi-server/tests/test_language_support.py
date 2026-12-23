@@ -40,6 +40,7 @@ def test_language_switch_commands():
     assert parse_language_command("switch to automatic") == ("auto", None)
     assert normalize_language("English") == "en-us"
     assert normalize_language("en") == "en-us"
+    assert normalize_language("eng") == "en-us"
     assert normalize_language("pt") == "pt-br"
     assert detect_language("hello", "english") == "en-us"
 
