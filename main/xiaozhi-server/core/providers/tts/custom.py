@@ -5,6 +5,7 @@ import requests
 from config.logger import setup_logging
 from datetime import datetime
 from core.providers.tts.base import TTSProviderBase
+from core.utils.language_support import profile_for_language
 
 TAG = __name__
 logger = setup_logging()
@@ -36,6 +37,13 @@ class TTSProvider(TTSProviderBase):
             if isinstance(v, str) and "{prompt_text}" in v:
                 v = v.replace("{prompt_text}", text)
             request_params[k] = v
+
+        # The base TTS worker sets this from the current sentence_id. It is
+        # connection-local and cannot leak a voice between devices.
+        profile = profile_for_language(self.current_turn_language)
+        if profile:
+            request_params["lang_code"] = profile["lang_code"]
+            request_params["voice"] = profile["voice"]
 
         if self.method.upper() == "POST":
             resp = requests.post(
