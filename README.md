@@ -13,6 +13,7 @@ Supports MQTT+UDP, WebSocket, MCP endpoints, voiceprint recognition, and knowled
 <a href="./docs/FAQ.md">FAQ</a>
 · <a href="https://github.com/Mr0007oo/xiaozhi-esp32-server-en/issues">Report an Issue</a>
 · <a href="./README.md#deployment-guide">Deployment Guide</a>
+· <a href="./docs/multilingual-response-language.md">Multilingual response language</a>
 · <a href="https://github.com/Mr0007oo/xiaozhi-esp32-server-en/releases">Release Notes</a>
 </p>
 
