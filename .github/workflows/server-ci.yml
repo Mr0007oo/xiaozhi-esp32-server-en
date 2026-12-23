@@ -118,3 +118,30 @@ jobs:
       - name: Build web application
         working-directory: main/manager-web
         run: npm run build
+
+  docker-build:
+    name: Build server Docker image (no publish)
+    if: github.event_name == 'pull_request'
+    needs:
+      - python
+      - manager-api
+      - manager-web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Build server image for amd64 and arm64 without publishing
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile-server
+          platforms: linux/amd64,linux/arm64
+          push: false
+          tags: local/xiaozhi-server:multilingual-ci
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,scope=server,mode=max
+          build-args: |
+            BUILDKIT_PROGRESS=plain
