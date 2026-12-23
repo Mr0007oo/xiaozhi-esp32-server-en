@@ -85,16 +85,17 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     # Resolve response language before intent handling and LLM generation.
     # Manual preferences are loaded per device; automatic mode follows each
     # utterance's ASR language metadata (with a conservative text fallback).
+    device_id = getattr(conn, "device_id", None)
     preference = getattr(conn, "language_preference", {"mode": "auto", "language": ""})
-    if conn.device_id:
-        preference = load_device_preference(conn.device_id)
+    if device_id:
+        preference = load_device_preference(device_id)
     language_command = parse_language_command(actual_text)
     if language_command:
         mode, selected_language = language_command
         preference = {"mode": mode, "language": selected_language or ""}
         conn.language_preference = preference
         try:
-            save_device_preference(conn.device_id, mode, selected_language)
+            save_device_preference(device_id, mode, selected_language)
         except Exception as exc:
             conn.logger.bind(tag=TAG).warning(f"Could not persist device language preference: {exc}")
 
@@ -136,18 +137,20 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
 
     # Apply the turn language to the system prompt. The cache key includes
     # response_language, so one device's prompt cannot reuse another language.
-    try:
-        enhanced_prompt = conn.prompt_manager.build_enhanced_prompt(
-            conn.config.get("prompt", ""),
-            conn.device_id,
-            conn.client_ip,
-            emoji_enabled=(conn.features or {}).get("emoji", True),
-            response_language=response_language,
-        )
-        if enhanced_prompt:
-            conn.change_system_prompt(enhanced_prompt)
-    except Exception as exc:
-        conn.logger.bind(tag=TAG).warning(f"Could not update response language prompt: {exc}")
+    prompt_manager = getattr(conn, "prompt_manager", None)
+    if prompt_manager is not None:
+        try:
+            enhanced_prompt = prompt_manager.build_enhanced_prompt(
+                conn.config.get("prompt", ""),
+                device_id,
+                getattr(conn, "client_ip", None),
+                emoji_enabled=(getattr(conn, "features", None) or {}).get("emoji", True),
+                response_language=response_language,
+            )
+            if enhanced_prompt:
+                conn.change_system_prompt(enhanced_prompt)
+        except Exception as exc:
+            conn.logger.bind(tag=TAG).warning(f"Could not update response language prompt: {exc}")
 
     # Language-switch commands are handled locally; do not let an unrelated
     # intent plugin intercept them.
@@ -167,8 +170,9 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     sentence_id = uuid.uuid4().hex
     conn.sentence_id = sentence_id
     conn.client_abort = False
-    if conn.tts is not None and hasattr(conn.tts, "set_turn_language"):
-        conn.tts.set_turn_language(sentence_id, language_key)
+    tts_provider = getattr(conn, "tts", None)
+    if tts_provider is not None and hasattr(tts_provider, "set_turn_language"):
+        tts_provider.set_turn_language(sentence_id, language_key)
     conn.executor.submit(
         conn.chat, actual_text, depth=0, speaker=speaker,
         current_sentence_id=sentence_id,
