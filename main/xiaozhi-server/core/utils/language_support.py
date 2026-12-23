@@ -1,0 +1,187 @@
+"""Per-device response-language preferences and Kokoro voice mapping.
+
+The JSON preference file is intended to live under the server's persistent data
+volume. Each device ID has an independent record; no process-global language
+selection is shared between conversations.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+import threading
+from pathlib import Path
+from typing import Any
+
+LANGUAGE_PROFILES = {
+    "en-us": {"name": "American English", "prompt_name": "English", "lang_code": "a", "voice": "af_heart"},
+    "en-gb": {"name": "British English", "prompt_name": "British English", "lang_code": "b", "voice": "bf_emma"},
+    "es": {"name": "Spanish", "prompt_name": "Spanish", "lang_code": "e", "voice": "ef_dora"},
+    "fr": {"name": "French", "prompt_name": "French", "lang_code": "f", "voice": "ff_siwis"},
+    "hi": {"name": "Hindi", "prompt_name": "Hindi", "lang_code": "h", "voice": "hf_alpha"},
+    "it": {"name": "Italian", "prompt_name": "Italian", "lang_code": "i", "voice": "if_sara"},
+    "ja": {"name": "Japanese", "prompt_name": "Japanese", "lang_code": "j", "voice": "jf_alpha"},
+    "pt-br": {"name": "Brazilian Portuguese", "prompt_name": "Brazilian Portuguese", "lang_code": "p", "voice": "pf_dora"},
+    "zh": {"name": "Chinese (Mandarin)", "prompt_name": "Chinese", "lang_code": "z", "voice": "zf_xiaobei"},
+}
+
+ALIASES = {
+    "en": "en-us", "english": "en-us", "american english": "en-us", "english us": "en-us",
+    "us english": "en-us", "british english": "en-gb", "english uk": "en-gb",
+    "uk english": "en-gb", "spanish": "es", "espanol": "es", "español": "es",
+    "french": "fr", "francais": "fr", "français": "fr",
+    "hindi": "hi", "हिंदी": "hi", "italian": "it", "italiano": "it",
+    "japanese": "ja", "日本語": "ja", "pt": "pt-br", "portuguese": "pt-br",
+    "brazilian portuguese": "pt-br", "português": "pt-br",
+    "chinese": "zh", "mandarin": "zh", "中文": "zh",
+}
+
+_STORE_LOCK = threading.RLock()
+
+
+def supported_language_names() -> list[str]:
+    return [profile["name"] for profile in LANGUAGE_PROFILES.values()]
+
+
+def normalize_language(value: Any) -> str | None:
+    if value is None:
+        return None
+    raw = str(value).strip().lower().replace("_", "-")
+    if not raw:
+        return None
+    if raw in LANGUAGE_PROFILES:
+        return raw
+    if raw in ALIASES:
+        return ALIASES[raw]
+    # Common ASR language tags such as en-US, zh-CN, pt-BR.
+    if raw.startswith("en-"):
+        return "en-gb" if raw in {"en-gb", "en-uk"} else "en-us"
+    if raw.startswith("zh-"):
+        return "zh"
+    if raw.startswith("pt-"):
+        return "pt-br"
+    short = raw.split("-", 1)[0]
+    return short if short in LANGUAGE_PROFILES else None
+
+
+def profile_for_language(language: Any) -> dict[str, str] | None:
+    key = normalize_language(language)
+    return LANGUAGE_PROFILES.get(key) if key else None
+
+
+def _script_language(text: str) -> str | None:
+    if not text:
+        return None
+    if re.search(r"[\u0900-\u097F]", text):
+        return "hi"
+    if re.search(r"[\u3040-\u30FF]", text):
+        return "ja"
+    if re.search(r"[\u4E00-\u9FFF]", text):
+        return "zh"
+    lower = " " + text.lower() + " "
+    # Short lexical hints are only a fallback when ASR supplied no language tag.
+    hints = {
+        "es": (" hola ", " gracias ", " por favor ", " buenos días ", " qué ", " estoy "),
+        "fr": (" bonjour ", " merci ", " s'il vous plaît ", " je suis ", " vous ", " avec "),
+        "it": (" ciao ", " grazie ", " per favore ", " sono ", " buongiorno ", " perché "),
+        "pt-br": (" olá ", " obrigado ", " obrigada ", " por favor ", " você ", " não "),
+    }
+    for code, words in hints.items():
+        if any(word in lower for word in words):
+            return code
+    if re.search(r"[ñ¿¡]", text.lower()):
+        return "es"
+    if re.search(r"[àâçéèêëîïôûùüÿœ]", text.lower()):
+        return "fr"
+    if re.search(r"[ãõ]", text.lower()):
+        return "pt-br"
+    if re.search(r"[ìòù]", text.lower()):
+        return "it"
+    return "en-us" if re.search(r"[A-Za-z]", text) else None
+
+
+def detect_language(text: str, asr_language: Any = None, fallback: str = "en-us") -> str:
+    """Prefer ASR language metadata, then script/lexical hints, then safe fallback."""
+    detected = normalize_language(asr_language)
+    if detected:
+        return detected
+    return _script_language(text) or normalize_language(fallback) or "en-us"
+
+
+def parse_language_command(text: str) -> tuple[str, str | None] | None:
+    """Return ('auto', None) or ('manual', language-code) for explicit switch requests."""
+    value = (text or "").strip().lower()
+    if not value:
+        return None
+    auto_patterns = (
+        r"\b(auto(?:matic)?(?:\s+language)?|detect language|follow my language)\b",
+        r"\b(switch|change|set)\s+(?:back\s+)?to\s+automatic\b",
+        r"\b(language|भाषा)\s+(?:auto|automatic|अपने आप)\b",
+    )
+    if any(re.search(pattern, value) for pattern in auto_patterns):
+        return ("auto", None)
+
+    manual_patterns = (
+        r"\b(?:speak|reply|respond|answer|talk|switch|change|set)(?:\s+the)?(?:\s+response)?\s+language\s+(?:to|in)\s+(.+)$",
+        r"\b(?:speak|reply|respond|answer|talk)\s+(?:in|using)\s+(.+)$",
+        r"\b(?:switch|change)\s+to\s+(.+)$",
+        r"\b(.+?)\s+mein\s+baat\s+karo\b",
+        r"\b(.+?)\s+में\s+(?:बात\s+करो|बोलो)\b",
+    )
+    for pattern in manual_patterns:
+        match = re.search(pattern, value)
+        if match:
+            requested = match.group(1).strip(" .!?।")
+            code = normalize_language(requested)
+            if code:
+                return ("manual", code)
+    return None
+
+
+def _preference_path() -> Path:
+    configured = os.environ.get("XIAOZHI_LANGUAGE_PREFS_FILE")
+    return Path(configured) if configured else Path("data/device_language_preferences.json")
+
+
+def load_device_preference(device_id: str | None) -> dict[str, str]:
+    if not device_id:
+        return {"mode": "auto", "language": ""}
+    with _STORE_LOCK:
+        try:
+            data = json.loads(_preference_path().read_text(encoding="utf-8"))
+            value = data.get(str(device_id), {})
+            mode = "manual" if value.get("mode") == "manual" else "auto"
+            language = normalize_language(value.get("language")) or ""
+            return {"mode": mode, "language": language if mode == "manual" else ""}
+        except (FileNotFoundError, json.JSONDecodeError, OSError, AttributeError):
+            return {"mode": "auto", "language": ""}
+
+
+def save_device_preference(device_id: str | None, mode: str, language: str | None = None) -> None:
+    if not device_id:
+        return
+    if mode not in {"auto", "manual"}:
+        raise ValueError("language mode must be 'auto' or 'manual'")
+    normalized = normalize_language(language) if mode == "manual" else None
+    if mode == "manual" and normalized is None:
+        raise ValueError("manual language is not supported")
+    path = _preference_path()
+    with _STORE_LOCK:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        except json.JSONDecodeError:
+            # Do not silently overwrite a corrupt preference store.
+            raise ValueError(f"Invalid language preference store: {path}")
+        data[str(device_id)] = {"mode": mode, "language": normalized or ""}
+        fd, temporary = tempfile.mkstemp(prefix=path.name + ".", dir=str(path.parent))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(data, handle, ensure_ascii=False, indent=2)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)

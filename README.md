@@ -207,6 +207,11 @@ WebSocket endpoint: wss://2662r3426b.vicp.fun/xiaozhi/v1/
 
 For component latency measurements, see the [Xiaozhi component performance report](https://github.com/xinnan-tech/xiaozhi-performance-research). You can reproduce its tests in your own environment using the methods described in the report.
 
+#### 🌐 Multilingual response language
+
+Automatic and manual per-device response-language switching with Kokoro TTS is
+documented in [Multilingual response language](./docs/multilingual-response-language.md).
+
 #### 🔧 Testing Tools
 The following tools help you validate the system and choose suitable models:
 

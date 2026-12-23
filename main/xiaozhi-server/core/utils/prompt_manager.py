@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from core.connection import ConnectionHandler
 from config.logger import setup_logging
 from jinja2 import Template
+from core.utils.language_support import supported_language_names
 
 TAG = __name__
 
@@ -258,8 +259,9 @@ class PromptManager:
         # Cache keys must overwrite all rendering inputs:emoji Switches, devices prompt Change or you'll miss the hint.
         emoji_enabled = kwargs.get("emoji_enabled", True)
         prompt_hash = hashlib.md5(user_prompt.encode("utf-8")).hexdigest()[:8]
+        response_language = kwargs.get("response_language")
         enhanced_cache_key = (
-            f"enhanced_prompt:{device_id}:{emoji_enabled}:{prompt_hash}"
+            f"enhanced_prompt:{device_id}:{emoji_enabled}:{response_language or 'default'}:{prompt_hash}"
         )
         cached_prompt = self.cache_manager.get(
             self.CacheType.DEVICE_PROMPT, enhanced_cache_key
@@ -289,12 +291,13 @@ class PromptManager:
                     )
 
             # AccessTTSSelected language, default is Chinese
-            language = (
+            language = response_language or (
                 self.config.get("TTS", {})
                 .get(self.config.get("selected_module", {}).get("TTS", ""), {})
                 .get("language")
                 or "Chinese"
             )
+            supported_languages = ", ".join(supported_language_names())
             self.logger.bind(tag=TAG).debug(f"Fetched Selected Language: {language}")
 
             # Replace Template Variables
@@ -312,6 +315,7 @@ class PromptManager:
                 client_ip=client_ip,
                 dynamic_context=self.context_data,
                 language=language,
+                supported_languages=supported_languages,
                 *args,
                 **kwargs,
             )
