@@ -50,7 +50,9 @@ class TTSProviderBase(ABC):
         # Language is keyed by sentence_id so overlapping/aborted turns cannot
         # change the voice selected for another turn on this connection.
         self._turn_languages = {}
+        self._turn_voices = {}
         self.current_turn_language = None
+        self.current_turn_voice = None
         # Load replacement words for one-time regular replacement
         raw_words = config.get("correct_words", [])
         self.correct_words = {}
@@ -363,13 +365,19 @@ class TTSProviderBase(ABC):
         )
         self.audio_play_priority_thread.start()
 
-    def set_turn_language(self, sentence_id, language):
+    def set_turn_language(self, sentence_id, language, voice=None):
+        """Set language and optional voice for one sentence/turn only."""
         if not sentence_id or not language:
             return
         self._turn_languages[sentence_id] = language
+        if voice:
+            self._turn_voices[sentence_id] = voice
+        else:
+            self._turn_voices.pop(sentence_id, None)
         if len(self._turn_languages) > 20:
             oldest = next(iter(self._turn_languages))
             self._turn_languages.pop(oldest, None)
+            self._turn_voices.pop(oldest, None)
 
     def store_tts_text(self, sentence_id, text):
         """Storage Assign sentence_id corresponding text, for flowTTSGet the correct subtitle text
@@ -419,6 +427,7 @@ class TTSProviderBase(ABC):
             try:
                 message = self.tts_text_queue.get(timeout=1)
                 self.current_turn_language = self._turn_languages.get(message.sentence_id)
+                self.current_turn_voice = self._turn_voices.get(message.sentence_id)
                 if self.conn.client_abort:
                     logger.bind(tag=TAG).info("Interrupted message received. Over.TTSText Processing Liner")
                     continue
@@ -453,7 +462,9 @@ class TTSProviderBase(ABC):
                         (message.sentence_type, [], message.content_detail, message.sentence_id)
                     )
                     self._turn_languages.pop(message.sentence_id, None)
+                    self._turn_voices.pop(message.sentence_id, None)
                     self.current_turn_language = None
+                    self.current_turn_voice = None
 
             except queue.Empty:
                 continue
@@ -537,6 +548,10 @@ class TTSProviderBase(ABC):
     async def close(self):
         """Resource clean-up methodology"""
         self._sentence_text_map.clear()
+        self._turn_languages.clear()
+        self._turn_voices.clear()
+        self.current_turn_language = None
+        self.current_turn_voice = None
         if hasattr(self, "ws") and self.ws:
             await self.ws.close()
 
