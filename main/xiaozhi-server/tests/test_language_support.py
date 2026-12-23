@@ -39,6 +39,9 @@ def test_language_switch_commands():
     assert parse_language_command("Hindi mein baat karo") == ("manual", "hi")
     assert parse_language_command("switch to automatic") == ("auto", None)
     assert normalize_language("English") == "en-us"
+    assert normalize_language("en") == "en-us"
+    assert normalize_language("pt") == "pt-br"
+    assert detect_language("hello", "english") == "en-us"
 
 
 def test_preferences_are_persistent_and_isolated_per_device(tmp_path, monkeypatch):
