@@ -41,8 +41,10 @@ jobs:
       - name: Install test runner and lightweight server dependencies
         working-directory: main/xiaozhi-server
         run: |
+          sudo apt-get update
+          sudo apt-get install -y libopus0
           python -m pip install --upgrade pip pytest==8.3.5 pytest-asyncio==0.25.3 pyyaml freezegun
-          grep -vE '^(torch|torchaudio|silero_vad|opuslib_next|funasr|transformers|modelscope|vosk)' requirements.txt > /tmp/ci-requirements.txt
+          grep -vE '^(torch|torchaudio|silero_vad|funasr|transformers|modelscope|vosk)' requirements.txt > /tmp/ci-requirements.txt
           python -m pip install -r /tmp/ci-requirements.txt
       - name: Compile server Python sources
         working-directory: main/xiaozhi-server
