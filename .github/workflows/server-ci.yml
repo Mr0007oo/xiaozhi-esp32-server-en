@@ -39,6 +39,7 @@ jobs:
           cache: pip
           cache-dependency-path: main/xiaozhi-server/requirements.txt
       - name: Install test runner and lightweight server dependencies
+        working-directory: main/xiaozhi-server
         run: |
           python -m pip install --upgrade pip pytest pytest-asyncio pyyaml
           grep -vE '^(torch|torchaudio|silero_vad|opuslib_next|funasr|transformers|modelscope|sherpa_onnx|vosk)' requirements.txt > /tmp/ci-requirements.txt
