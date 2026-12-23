@@ -66,6 +66,7 @@ class ASRProvider(ASRProviderBase):
                     and any(token in response.text.lower() for token in ("response_format", "verbose_json"))
                 ):
                     data.pop("response_format", None)
+                    audio_file.seek(0)
                     response = requests.post(
                         self.api_url,
                         files=files,
