@@ -81,7 +81,12 @@ def _script_language(text: str) -> str | None:
         return "ja"
     if re.search(r"[\u4E00-\u9FFF]", text):
         return "zh"
-    lower = " " + text.lower() + " "
+    # Normalize punctuation to spaces so sentence-initial/final hints such as
+    # "Bonjour," and "Gracias!" still match. Keep apostrophes for phrases like
+    # "s'il vous plaît" and Unicode letters/accents for multilingual text.
+    normalized = re.sub(r"[^\w\s']", " ", text.lower())
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+    lower = " " + normalized + " "
     # Short lexical hints are only a fallback when ASR supplied no language tag.
     hints = {
         "es": (" hola ", " gracias ", " por favor ", " buenos días ", " qué ", " estoy "),
