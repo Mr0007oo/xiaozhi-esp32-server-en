@@ -134,12 +134,12 @@ jobs:
         uses: docker/setup-qemu-action@v3
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
-      - name: Build server image for amd64 and arm64 without publishing
+      - name: Build server image for arm64 without publishing
         uses: docker/build-push-action@v6
         with:
           context: .
           file: Dockerfile-server
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/arm64
           push: false
           tags: local/xiaozhi-server:multilingual-ci
           cache-from: type=gha,scope=server
