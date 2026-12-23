@@ -35,6 +35,8 @@ def test_script_and_lexical_detection():
 
 def test_language_switch_commands():
     assert parse_language_command("Please speak in Hindi") == ("manual", "hi")
+    assert parse_language_command("Can you speak Hindi?") == ("manual", "hi")
+    assert parse_language_command("Answer me in French") == ("manual", "fr")
     assert parse_language_command("Switch to French") == ("manual", "fr")
     assert parse_language_command("Hindi mein baat karo") == ("manual", "hi")
     assert parse_language_command("switch to automatic") == ("auto", None)
