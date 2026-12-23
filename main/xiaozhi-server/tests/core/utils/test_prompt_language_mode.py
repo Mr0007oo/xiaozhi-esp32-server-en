@@ -1,0 +1,34 @@
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+from core.utils.prompt_manager import PromptManager
+
+
+class EmptyCache:
+    def get(self, *_args, **_kwargs):
+        return None
+
+    def set(self, *_args, **_kwargs):
+        return None
+
+
+def test_prompt_render_receives_active_language_mode_without_duplicate_kwargs():
+    manager = object.__new__(PromptManager)
+    manager.base_prompt_template = "{{ language }}|{{ language_mode }}|{{ supported_languages }}"
+    manager.config = {"TTS": {}, "selected_module": {}}
+    manager.cache_manager = EmptyCache()
+    manager.CacheType = SimpleNamespace(DEVICE_PROMPT="device")
+    manager.context_data = {}
+    manager.logger = Mock()
+    manager._get_current_time_info = lambda: ("2026-12-23", "Wednesday", "")
+
+    result = manager.build_enhanced_prompt(
+        "Base prompt",
+        "device-123",
+        response_language="Hindi",
+        language_mode="manual",
+    )
+
+    assert result.startswith("Hindi|manual|")
+    assert "American English" in result
+    assert "Chinese (Mandarin)" in result
