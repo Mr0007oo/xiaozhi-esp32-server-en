@@ -24,8 +24,8 @@ KOKORO_LANGUAGES = {
 }
 
 _LANGUAGE_ALIASES = {
-    "a": ("american english", "english", "english us", "us english"),
     "b": ("british english", "english uk", "uk english"),
+    "a": ("american english", "english", "english us", "us english"),
     "e": ("spanish", "español", "espanol", "castellano"),
     "f": ("french", "français", "francais"),
     "h": ("hindi", "हिंदी", "हिन्दी"),
