@@ -261,7 +261,7 @@ class PromptManager:
         prompt_hash = hashlib.md5(user_prompt.encode("utf-8")).hexdigest()[:8]
         response_language = kwargs.get("response_language")
         enhanced_cache_key = (
-            f"enhanced_prompt:{device_id}:{emoji_enabled}:{response_language or 'default'}:{prompt_hash}"
+            f"enhanced_prompt:{device_id}:{emoji_enabled}:{kwargs.get('language_mode', 'auto')}:{response_language or 'default'}:{prompt_hash}"
         )
         cached_prompt = self.cache_manager.get(
             self.CacheType.DEVICE_PROMPT, enhanced_cache_key
@@ -316,6 +316,7 @@ class PromptManager:
                 dynamic_context=self.context_data,
                 language=language,
                 supported_languages=supported_languages,
+                language_mode=kwargs.get("language_mode", "auto"),
                 *args,
                 **kwargs,
             )
