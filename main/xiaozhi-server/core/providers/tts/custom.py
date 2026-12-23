@@ -41,7 +41,8 @@ class TTSProvider(TTSProviderBase):
         # The base TTS worker sets this from the current sentence_id. It is
         # connection-local and cannot leak a voice between devices.
         profile = profile_for_language(self.current_turn_language)
-        if profile:
+        is_kokoro_speech_api = "/v1/audio/speech" in (self.url or "")
+        if profile and is_kokoro_speech_api:
             request_params["lang_code"] = profile["lang_code"]
             request_params["voice"] = profile["voice"]
 
