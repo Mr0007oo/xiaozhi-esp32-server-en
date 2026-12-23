@@ -136,6 +136,7 @@ def parse_language_command(text: str) -> tuple[str, str | None] | None:
         match = re.search(pattern, value)
         if match:
             requested = match.group(1).strip(" .!?।")
+            requested = re.sub(r"\\s+(?:please|now|from now on)$", "", requested)
             code = normalize_language(requested)
             if code:
                 return ("manual", code)
