@@ -125,6 +125,7 @@ def parse_language_command(text: str) -> tuple[str, str | None] | None:
         return ("auto", None)
 
     manual_patterns = (
+        r"^\s*(?:please\s+)?(?:(?:can|could|would)\s+you\s+)?(?:speak|reply|respond|answer|talk)\s+(?:me\s+)?(?:in|using\s+)?(.+?)\s*[.!?।]*$",
         r"\b(?:speak|reply|respond|answer|talk|switch|change|set)(?:\s+the)?(?:\s+response)?\s+language\s+(?:to|in)\s+(.+)$",
         r"\b(?:speak|reply|respond|answer|talk)\s+(?:in|using)\s+(.+)$",
         r"\b(?:switch|change)\s+to\s+(.+)$",
