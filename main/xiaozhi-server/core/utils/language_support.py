@@ -73,11 +73,11 @@ def profile_for_language(language: Any) -> dict[str, str] | None:
 def _script_language(text: str) -> str | None:
     if not text:
         return None
-    if re.search(r"[\\u0900-\\u097F]", text):
+    if re.search(r"[\u0900-\u097F]", text):
         return "hi"
-    if re.search(r"[\\u3040-\\u30FF]", text):
+    if re.search(r"[\u3040-\u30FF]", text):
         return "ja"
-    if re.search(r"[\\u4E00-\\u9FFF]", text):
+    if re.search(r"[\u4E00-\u9FFF]", text):
         return "zh"
     lower = " " + text.lower() + " "
     # Short lexical hints are only a fallback when ASR supplied no language tag.
@@ -115,19 +115,19 @@ def parse_language_command(text: str) -> tuple[str, str | None] | None:
     if not value:
         return None
     auto_patterns = (
-        r"\\b(auto(?:matic)?(?:\\s+language)?|detect language|follow my language)\\b",
-        r"\\b(switch|change|set)\\s+(?:back\\s+)?to\\s+automatic\\b",
-        r"\\b(language|भाषा)\\s+(?:auto|automatic|अपने आप)\\b",
+        r"\b(auto(?:matic)?(?:\s+language)?|detect language|follow my language)\b",
+        r"\b(switch|change|set)\s+(?:back\s+)?to\s+automatic\b",
+        r"\b(language|भाषा)\s+(?:auto|automatic|अपने आप)\b",
     )
     if any(re.search(pattern, value) for pattern in auto_patterns):
         return ("auto", None)
 
     manual_patterns = (
-        r"\\b(?:speak|reply|respond|talk|switch|change|set)(?:\\s+the)?(?:\\s+response)?\\s+language\\s+(?:to|in)\\s+(.+)$",
-        r"\\b(?:speak|reply|respond|talk)\\s+(?:in|using)\\s+(.+)$",
-        r"\\b(?:switch|change)\\s+to\\s+(.+)$",
-        r"\\b(.+?)\\s+mein\\s+baat\\s+karo\\b",
-        r"\\b(.+?)\\s+में\\s+बात\\s+करो\\b",
+        r"\b(?:speak|reply|respond|talk|switch|change|set)(?:\s+the)?(?:\s+response)?\s+language\s+(?:to|in)\s+(.+)$",
+        r"\b(?:speak|reply|respond|talk)\s+(?:in|using)\s+(.+)$",
+        r"\b(?:switch|change)\s+to\s+(.+)$",
+        r"\b(.+?)\s+mein\s+baat\s+karo\b",
+        r"\b(.+?)\s+में\s+बात\s+करो\b",
     )
     for pattern in manual_patterns:
         match = re.search(pattern, value)
