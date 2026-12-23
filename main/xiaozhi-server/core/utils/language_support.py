@@ -117,8 +117,8 @@ def parse_language_command(text: str) -> tuple[str, str | None] | None:
     if not value:
         return None
     auto_patterns = (
-        r"\b(auto(?:matic)?(?:\s+language)?|detect language|follow my language)\b",
-        r"\b(switch|change|set)\s+(?:back\s+)?to\s+automatic\b",
+        r"^\s*(?:auto(?:matic)?(?:\s+language)?(?:\s+mode)?|detect language|follow my language)(?:\s+please)?\s*[.!?।]*$",
+        r"\b(?:switch|change|set|return)\s+(?:back\s+)?to\s+(?:automatic|auto)(?:\s+language)?(?:\s+mode)?\b",
         r"\b(language|भाषा)\s+(?:auto|automatic|अपने आप)\b",
     )
     if any(re.search(pattern, value) for pattern in auto_patterns):
