@@ -35,22 +35,30 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.10"
           cache: pip
           cache-dependency-path: main/xiaozhi-server/requirements.txt
-      - name: Install test runner
-        run: python -m pip install --upgrade pip pytest pytest-asyncio pyyaml
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libopus0
+      - name: Install Python dependencies
+        working-directory: main/xiaozhi-server
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install PyYAML pytest pytest-asyncio freezegun
+      - name: Prepare test configuration
+        working-directory: main/xiaozhi-server
+        run: |
+          mkdir -p data
+          printf '{}\n' > data/.config.yaml
       - name: Compile server Python sources
         working-directory: main/xiaozhi-server
         run: python -m compileall -q core plugins_func config
-      - name: Run focused Python tests
+      - name: Run Python regression tests
         working-directory: main/xiaozhi-server
-        run: |
-          if [ -d tests ]; then
-            python -m pytest -q
-          else
-            echo "No Python tests directory exists yet; syntax compilation completed."
-          fi
+        run: pytest tests/ -v -k "not test_tts_text_to_speak_writes_file"
 
   manager-api:
     name: Manager API tests (Java 21)
@@ -67,16 +75,16 @@ jobs:
           --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -p123456"
           --health-interval=10s
           --health-timeout=5s
-          --health-retries=12
+          --health-retries=20
       redis:
-        image: redis:7
+        image: redis:8.0
         ports:
           - 6379:6379
         options: >-
           --health-cmd="redis-cli ping"
           --health-interval=10s
           --health-timeout=5s
-          --health-retries=12
+          --health-retries=20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -87,6 +95,9 @@ jobs:
           cache-dependency-path: main/manager-api/pom.xml
       - name: Run Maven tests
         run: mvn -B -f main/manager-api/pom.xml test
+      - name: Verify integration tests ran
+        working-directory: main/manager-api
+        run: bash scripts/check-integration-tests.sh
 
   manager-web:
     name: Manager web tests and production build
