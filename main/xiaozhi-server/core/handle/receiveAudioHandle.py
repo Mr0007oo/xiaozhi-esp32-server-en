@@ -15,6 +15,8 @@ from core.utils.language_support import (
     detect_language,
     load_device_preference,
     parse_language_command,
+    parse_voice_command,
+    normalize_voice,
     profile_for_language,
     save_device_preference,
 )
@@ -89,18 +91,48 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     # Manual preferences are loaded per device; automatic mode follows each
     # utterance's ASR language metadata (with a conservative text fallback).
     device_id = getattr(conn, "device_id", None)
-    preference = getattr(conn, "language_preference", {"mode": "auto", "language": ""})
+    preference = getattr(
+        conn, "language_preference",
+        {"mode": "auto", "language": "", "voice": ""},
+    )
     if device_id:
         preference = load_device_preference(device_id)
     language_command = parse_language_command(language_detection_text)
     if language_command:
         mode, selected_language = language_command
-        preference = {"mode": mode, "language": selected_language or ""}
+        preference = {
+            **preference,
+            "mode": mode,
+            "language": selected_language or "",
+        }
         conn.language_preference = preference
         try:
-            save_device_preference(device_id, mode, selected_language)
+            if preference.get("voice"):
+                save_device_preference(
+                    device_id, mode, selected_language, preference["voice"]
+                )
+            else:
+                save_device_preference(device_id, mode, selected_language)
         except Exception as exc:
             conn.logger.bind(tag=TAG).warning(f"Could not persist device language preference: {exc}")
+
+    voice_command = parse_voice_command(language_detection_text)
+    if voice_command:
+        # Voice choice is independent from language mode. It is applied only
+        # when the selected voice supports the language of a particular turn.
+        preference = {**preference, "voice": voice_command}
+        conn.language_preference = preference
+        try:
+            save_device_preference(
+                device_id,
+                preference.get("mode", "auto"),
+                preference.get("language") or None,
+                voice_command,
+            )
+        except Exception as exc:
+            conn.logger.bind(tag=TAG).warning(
+                f"Could not persist device voice preference: {exc}"
+            )
 
     configured_language = (
         conn.config.get("TTS", {})
@@ -116,7 +148,9 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     response_language = (
         language_profile["prompt_name"] if language_profile else configured_language
     )
+    selected_voice = normalize_voice(preference.get("voice"), language_key)
     conn.current_turn_language = language_key
+    conn.current_turn_voice = selected_voice
 
     # Speecher ' s name for introduction; voice-printed identity Move! speaker Quickshot, no connection.
     conn.current_speaker = speaker_name
@@ -156,7 +190,7 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
 
     # Language-switch commands are handled locally; do not let an unrelated
     # intent plugin intercept them.
-    intent_handled = False if language_command else await handle_user_intent(
+    intent_handled = False if (language_command or voice_command) else await handle_user_intent(
         conn, actual_text, speaker=speaker
     )
 
@@ -173,7 +207,7 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     conn.sentence_id = sentence_id
     conn.client_abort = False
     if conn.tts is not None and hasattr(conn.tts, "set_turn_language"):
-        conn.tts.set_turn_language(sentence_id, language_key)
+        conn.tts.set_turn_language(sentence_id, language_key, selected_voice)
     conn.executor.submit(
         conn.chat, actual_text, depth=0, speaker=speaker,
         current_sentence_id=sentence_id,
