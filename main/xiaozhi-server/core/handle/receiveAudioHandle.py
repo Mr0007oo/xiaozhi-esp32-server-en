@@ -165,7 +165,7 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
         return
 
     # Intent not processed, continue regular chat processes, use actual text content
-    await send_stt_message(conn, actual_text)
+    await send_stt_message(conn, language_detection_text)
 
     # Ready to start a new session
     # Set the wheel before submission and avoid a linear pool scheduling order in which the old request will cover the new wheel.
