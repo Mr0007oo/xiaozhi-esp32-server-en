@@ -15,7 +15,9 @@ class ASRProvider(ASRProviderBase):
         self.interface_type = InterfaceType.NON_STREAM
         self.api_key = config.get("api_key")
         self.api_url = config.get("base_url")
-        self.model = config.get("model_name")        
+        self.model = config.get("model_name")
+        # verbose_json returns the detected language as well as transcript text.
+        self.response_format = config.get("response_format", "verbose_json")
         self.output_dir = config.get("output_dir")
         self.delete_audio_file = delete_audio_file
 
@@ -38,7 +40,8 @@ class ASRProvider(ASRProviderBase):
             
             # Pass the model name using the data parameter.
             data = {
-                "model": self.model
+                "model": self.model,
+                "response_format": self.response_format,
             }
 
 
@@ -54,13 +57,35 @@ class ASRProvider(ASRProviderBase):
                     data=data,
                     headers=headers
                 )
+                # Some OpenAI-compatible endpoints do not implement verbose_json.
+                # Retry once without response_format only when the server explicitly
+                # rejects that parameter; preserve the old plain-transcript behavior.
+                if (
+                    response.status_code == 400
+                    and self.response_format == "verbose_json"
+                    and any(token in response.text.lower() for token in ("response_format", "verbose_json"))
+                ):
+                    data.pop("response_format", None)
+                    response = requests.post(
+                        self.api_url,
+                        files=files,
+                        data=data,
+                        headers=headers,
+                    )
+
                 logger.bind(tag=TAG).debug(
                     f"Speech recognition duration: {time.time() - start_time:.3f}s | Result: {response.text}"
                 )
 
             if response.status_code == 200:
-                text = response.json().get("text", "")
-                return text, file_path
+                payload = response.json()
+                if isinstance(payload, dict):
+                    text = payload.get("text", "")
+                    language = payload.get("language")
+                    if language:
+                        return {"content": text, "language": language}, file_path
+                    return text, file_path
+                return str(payload or ""), file_path
             else:
                 raise Exception(f"API request failed: {response.status_code} - {response.text}")
                 
