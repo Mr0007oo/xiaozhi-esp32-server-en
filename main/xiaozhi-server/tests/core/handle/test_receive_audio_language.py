@@ -45,7 +45,8 @@ async def test_manual_language_command_works_on_first_voiceprint_turn(monkeypatc
     )
     save_preference = Mock()
     monkeypatch.setattr(receiveAudioHandle, "save_device_preference", save_preference)
-    monkeypatch.setattr(receiveAudioHandle, "send_stt_message", AsyncMock())
+    send_stt = AsyncMock()
+    monkeypatch.setattr(receiveAudioHandle, "send_stt_message", send_stt)
     monkeypatch.setattr(receiveAudioHandle, "handle_user_intent", AsyncMock(return_value=False))
 
     recognized = json.dumps(
@@ -58,6 +59,7 @@ async def test_manual_language_command_works_on_first_voiceprint_turn(monkeypatc
     assert conn.prompt_manager.build_enhanced_prompt.call_args.kwargs["response_language"] == "Hindi"
     assert conn.prompt_manager.build_enhanced_prompt.call_args.kwargs["language_mode"] == "manual"
     assert conn.tts.set_turn_language.call_args.args[1] == "hi"
+    send_stt.assert_awaited_once_with(conn, "Switch to Hindi please")
     conn.executor.submit.assert_called_once()
 
 
@@ -81,4 +83,5 @@ async def test_asr_language_metadata_is_used_with_first_speaker_introduction(mon
     assert conn.current_turn_language == "fr"
     assert conn.prompt_manager.build_enhanced_prompt.call_args.kwargs["response_language"] == "French"
     assert conn.tts.set_turn_language.call_args.args[1] == "fr"
+    send_stt.assert_awaited_once_with(conn, "bonjour tout le monde")
     conn.executor.submit.assert_called_once()
