@@ -452,6 +452,8 @@ class TTSProviderBase(ABC):
                     self.tts_audio_queue.put(
                         (message.sentence_type, [], message.content_detail, message.sentence_id)
                     )
+                    self._turn_languages.pop(message.sentence_id, None)
+                    self.current_turn_language = None
 
             except queue.Empty:
                 continue
