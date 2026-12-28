@@ -70,6 +70,7 @@ def test_prompt_uses_deepgram_voice_catalogue_when_flux_tts_is_selected():
     manager._get_current_time_info = lambda: ("2026-12-28", "Monday", "")
 
     result = manager.build_enhanced_prompt("Base prompt", "device-123")
-    assert "Hindi: flux-ajay-hi, flux-anjali-hi, flux-shreya-hi" in result
-    assert "American English: flux-sienna-en" in result
+    assert "Hindi: male Ajay, female Anjali" in result
+    assert "optional voices" in result
+    assert "English: male Jordan, female Sienna" in result
     assert "af_heart" not in result

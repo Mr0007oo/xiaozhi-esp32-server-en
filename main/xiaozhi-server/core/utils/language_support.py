@@ -14,6 +14,16 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from core.utils.deepgram_flux_catalogue import (
+    DEEPGRAM_DEFAULT_VOICES,
+    DEEPGRAM_FLUX_LANGUAGES,
+    DEEPGRAM_FLUX_VOICES,
+    DEEPGRAM_LANGUAGE_ALIASES,
+    DEEPGRAM_STT_LANGUAGE_HINTS,
+    DEEPGRAM_VOICE_ALIASES,
+    DEEPGRAM_VOICE_LANGUAGE_CODES,
+)
+
 LANGUAGE_PROFILES = {
     "en-us": {"name": "American English", "prompt_name": "English", "lang_code": "a", "voice": "af_heart"},
     "en-gb": {"name": "British English", "prompt_name": "British English", "lang_code": "b", "voice": "bf_emma"},
@@ -53,26 +63,10 @@ VOICE_LANGUAGE_CODES = {
     for voice in voice_ids
 }
 
-# Deepgram Flux TTS voice IDs, verified against the official voice catalogue.
-DEEPGRAM_FLUX_VOICES = {
-    "hi": ("flux-ajay-hi", "flux-anjali-hi", "flux-shreya-hi"),
-    "en-us": (
-        "flux-sienna-en", "flux-jordan-en", "flux-jess-en",
-        "flux-heather-en", "flux-cole-en", "flux-hannah-en", "flux-cliff-en",
-    ),
-}
-DEEPGRAM_VOICE_LANGUAGE_CODES = {
-    **{voice: "h" for voice in DEEPGRAM_FLUX_VOICES["hi"]},
-    **{voice: "a" for voice in DEEPGRAM_FLUX_VOICES["en-us"]},
-}
+# The Deepgram catalogue is maintained separately from Kokoro's supported
+# profiles so expanding Flux does not change the existing Kokoro voice set.
+DEEPGRAM_LANGUAGE_GROUPS = {"en-gb": "en-us"}
 
-DEEPGRAM_VOICE_ALIASES = {
-    "ajay": "flux-ajay-hi", "anjali": "flux-anjali-hi",
-    "shreya": "flux-shreya-hi", "sienna": "flux-sienna-en",
-    "jordan": "flux-jordan-en", "jess": "flux-jess-en",
-    "heather": "flux-heather-en", "cole": "flux-cole-en",
-    "hannah": "flux-hannah-en", "cliff": "flux-cliff-en",
-}
 LANGUAGE_CODE_TO_PROFILE = {
     profile["lang_code"]: language
     for language, profile in LANGUAGE_PROFILES.items()
@@ -105,17 +99,19 @@ def supported_language_names() -> list[str]:
 def voices_for_language(
     language: Any, provider: str | None = None
 ) -> tuple[str, ...]:
+    if provider == "deepgram_flux":
+        code = normalize_language(language, provider="deepgram_flux")
+        code = DEEPGRAM_LANGUAGE_GROUPS.get(code, code)
+        return DEEPGRAM_FLUX_VOICES.get(code, ())
     profile = profile_for_language(language)
     if not profile:
         return ()
-    if provider == "deepgram_flux":
-        return DEEPGRAM_FLUX_VOICES.get(normalize_language(language), ())
     return KOKORO_VOICES.get(profile["lang_code"], ())
 
 
 def supported_voice_names(provider: str | None = None) -> list[str]:
     catalogue = DEEPGRAM_FLUX_VOICES if provider == "deepgram_flux" else KOKORO_VOICES
-    return [voice for voices in catalogue.values() for voice in voices]
+    return list(dict.fromkeys(voice for voices in catalogue.values() for voice in voices))
 
 
 def normalize_voice(
@@ -124,12 +120,26 @@ def normalize_voice(
     if value is None:
         return None
     voice = str(value).strip().lower()
-    if provider == "deepgram_flux":
+    is_deepgram = provider == "deepgram_flux" or (
+        provider is None and voice.startswith("flux-")
+    )
+    if is_deepgram:
         code = DEEPGRAM_VOICE_LANGUAGE_CODES.get(voice)
-    elif provider == "kokoro":
+        if code is None:
+            return None
+        requested = normalize_language(language, provider="deepgram_flux") if language is not None else None
+        if requested:
+            requested = DEEPGRAM_LANGUAGE_GROUPS.get(requested, requested)
+            if code == "en-us" and requested.startswith("en-"):
+                pass  # English regional accents share the same TTS language family.
+            elif code != requested:
+                return None
+        return voice
+
+    if provider == "kokoro":
         code = VOICE_LANGUAGE_CODES.get(voice)
     else:
-        code = VOICE_LANGUAGE_CODES.get(voice) or DEEPGRAM_VOICE_LANGUAGE_CODES.get(voice)
+        code = VOICE_LANGUAGE_CODES.get(voice)
     if code is None:
         return None
     profile = profile_for_language(language) if language is not None else None
@@ -141,30 +151,46 @@ def normalize_voice(
 def language_for_voice(value: Any) -> str | None:
     voice = normalize_voice(value)
     if voice in DEEPGRAM_VOICE_LANGUAGE_CODES:
-        return "hi" if DEEPGRAM_VOICE_LANGUAGE_CODES[voice] == "h" else "en-us"
+        return DEEPGRAM_VOICE_LANGUAGE_CODES[voice]
     code = VOICE_LANGUAGE_CODES.get(voice) if voice else None
     return LANGUAGE_CODE_TO_PROFILE.get(code) if code else None
 
 
-def parse_voice_command(text: str) -> str | None:
-    """Extract a supported Kokoro or Deepgram voice from an explicit request."""
+def parse_voice_command(text: str, provider: str | None = None) -> str | None:
+    """Extract a voice command supported by the selected TTS provider."""
     value = (text or "").strip().lower()
-    named = re.search(
-        r"\b(?:use|select|choose|set|switch(?:\s+to)?)\s+(?:the\s+)?(ajay|anjali|shreya|sienna|jordan|jess|heather|cole|hannah|cliff)\s+voice\b",
-        value,
+    if provider in (None, "deepgram_flux"):
+        aliases = sorted(DEEPGRAM_VOICE_ALIASES, key=len, reverse=True)
+    else:
+        aliases = []
+    if aliases:
+        names = "|".join(re.escape(name) for name in aliases)
+        named = re.search(
+            rf"\b(?:use|select|choose|set|switch(?:\s+to)?|change(?:\s+to)?)\s+(?:the\s+)?({names})\s+voice\b",
+            value,
+        )
+        if named:
+            return DEEPGRAM_VOICE_ALIASES[named.group(1)]
+    hindi_named = (
+        re.search(r"(अजय|अंजलि|श्रेया)", value)
+        if provider in (None, "deepgram_flux")
+        else None
     )
-    if named:
-        return DEEPGRAM_VOICE_ALIASES[named.group(1)]
-    hindi_named = re.search(r"(अजय|अंजलि|श्रेया)", value)
     if hindi_named and re.search(r"(आवाज़|आवाज|voice|बोलो|बोलें)", value):
         return {
             "अजय": "flux-ajay-hi",
             "अंजलि": "flux-anjali-hi",
             "श्रेया": "flux-shreya-hi",
         }[hindi_named.group(1)]
-    deepgram_id = re.search(r"\bflux-[a-z0-9-]+\b", value)
+    deepgram_id = (
+        re.search(r"\bflux-[a-z0-9-]+\b", value)
+        if provider in (None, "deepgram_flux")
+        else None
+    )
     if deepgram_id:
         return normalize_voice(deepgram_id.group(0), provider="deepgram_flux")
+    if provider == "deepgram_flux":
+        return None
     match = re.search(
         r"\b(?:use|select|choose|set|switch(?:\s+to)?)\s+(?:the\s+)?(?:kokoro\s+)?voice\s+(?:to\s+)?([a-z]{2}_[a-z0-9_]+)\b",
         value,
@@ -172,7 +198,7 @@ def parse_voice_command(text: str) -> str | None:
     return normalize_voice(match.group(1)) if match else None
 
 
-def normalize_language(value: Any) -> str | None:
+def normalize_language(value: Any, provider: str | None = None) -> str | None:
     if value is None:
         return None
     raw = str(value).strip().lower().replace("_", "-")
@@ -182,6 +208,11 @@ def normalize_language(value: Any) -> str | None:
         return raw
     if raw in ALIASES:
         return ALIASES[raw]
+    if provider == "deepgram_flux":
+        if raw in DEEPGRAM_LANGUAGE_ALIASES:
+            return DEEPGRAM_LANGUAGE_ALIASES[raw]
+        if raw in DEEPGRAM_FLUX_LANGUAGES:
+            return raw
     # Common ASR language tags such as en-US, zh-CN, pt-BR.
     if raw.startswith("en-"):
         return "en-gb" if raw in {"en-gb", "en-uk"} else "en-us"
@@ -190,7 +221,17 @@ def normalize_language(value: Any) -> str | None:
     if raw.startswith("pt-"):
         return "pt-br"
     short = raw.split("-", 1)[0]
-    return short if short in LANGUAGE_PROFILES else None
+    if short in LANGUAGE_PROFILES:
+        return short
+    return short if provider == "deepgram_flux" and short in DEEPGRAM_FLUX_LANGUAGES else None
+
+
+def deepgram_stt_language_hint(language: Any) -> str | None:
+    """Return a documented Flux STT v1.5 language hint; None means auto mode."""
+    code = normalize_language(language, provider="deepgram_flux")
+    if code == "en-gb":
+        code = "en-us"
+    return DEEPGRAM_STT_LANGUAGE_HINTS.get(code) if code else None
 
 
 def profile_for_language(language: Any) -> dict[str, str] | None:
@@ -203,10 +244,24 @@ def _script_language(text: str) -> str | None:
         return None
     if re.search(r"[\u0900-\u097F]", text):
         return "hi"
+    if re.search(r"[\u0980-\u09FF]", text):
+        return "bn"
+    if re.search(r"[\u0A80-\u0AFF]", text):
+        return "gu"
+    if re.search(r"[\u0B80-\u0BFF]", text):
+        return "ta"
+    if re.search(r"[\u0C00-\u0C7F]", text):
+        return "te"
+    if re.search(r"[\u0C80-\u0CFF]", text):
+        return "kn"
     if re.search(r"[\u3040-\u30FF]", text):
         return "ja"
     if re.search(r"[\u4E00-\u9FFF]", text):
         return "zh"
+    if re.search(r"[\uAC00-\uD7AF]", text):
+        return "ko"
+    if re.search(r"[\u0370-\u03FF]", text):
+        return "el"
     # Normalize punctuation to spaces so sentence-initial/final hints such as
     # "Bonjour," and "Gracias!" still match. Keep apostrophes for phrases like
     # "s'il vous plaît" and Unicode letters/accents for multilingual text.
@@ -234,16 +289,24 @@ def _script_language(text: str) -> str | None:
     return None
 
 
-def detect_language(text: str, asr_language: Any = None, fallback: str = "en-us") -> str:
-    """Prefer ASR language metadata, then script/lexical hints, then safe fallback."""
-    detected = normalize_language(asr_language)
+def detect_language(
+    text: str,
+    asr_language: Any = None,
+    fallback: str = "en-us",
+    provider: str | None = None,
+) -> str:
+    """Prefer ASR metadata, then script/lexical hints, then a safe fallback."""
+    detected = normalize_language(asr_language, provider=provider)
     if detected:
         return detected
-    return _script_language(text) or normalize_language(fallback) or "en-us"
+    script_language = normalize_language(_script_language(text), provider=provider)
+    return script_language or normalize_language(fallback, provider=provider) or "en-us"
 
 
-def parse_language_command(text: str) -> tuple[str, str | None] | None:
-    """Return ('auto', None) or ('manual', language-code) for explicit switch requests."""
+def parse_language_command(
+    text: str, provider: str | None = None
+) -> tuple[str, str | None] | None:
+    """Return an explicit language switch supported by the selected provider."""
     value = (text or "").strip().lower()
     if not value:
         return None
@@ -270,7 +333,7 @@ def parse_language_command(text: str) -> tuple[str, str | None] | None:
         if match:
             requested = match.group(1).strip(" .!?।")
             requested = re.sub(r"\s+(?:please|now|from now on)$", "", requested)
-            code = normalize_language(requested)
+            code = normalize_language(requested, provider=provider)
             if code:
                 return ("manual", code)
     return None
@@ -281,7 +344,9 @@ def _preference_path() -> Path:
     return Path(configured) if configured else Path("data/device_language_preferences.json")
 
 
-def load_device_preference(device_id: str | None) -> dict[str, str]:
+def load_device_preference(
+    device_id: str | None, provider: str | None = None
+) -> dict[str, str]:
     if not device_id:
         return {"mode": "auto", "language": "", "voice": ""}
     with _STORE_LOCK:
@@ -289,7 +354,7 @@ def load_device_preference(device_id: str | None) -> dict[str, str]:
             data = json.loads(_preference_path().read_text(encoding="utf-8"))
             value = data.get(str(device_id), {})
             mode = "manual" if value.get("mode") == "manual" else "auto"
-            language = normalize_language(value.get("language")) or ""
+            language = normalize_language(value.get("language"), provider=provider) or ""
             result = {"mode": mode, "language": language if mode == "manual" else ""}
             voice = normalize_voice(value.get("voice")) or ""
             if voice:
@@ -304,12 +369,13 @@ def save_device_preference(
     mode: str,
     language: str | None = None,
     voice: str | None = None,
+    provider: str | None = None,
 ) -> None:
     if not device_id:
         return
     if mode not in {"auto", "manual"}:
         raise ValueError("language mode must be 'auto' or 'manual'")
-    normalized = normalize_language(language) if mode == "manual" else None
+    normalized = normalize_language(language, provider=provider) if mode == "manual" else None
     if mode == "manual" and normalized is None:
         raise ValueError("manual language is not supported")
     path = _preference_path()

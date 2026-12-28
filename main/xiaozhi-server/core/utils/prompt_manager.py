@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 from config.logger import setup_logging
 from jinja2 import Template
 from core.utils.language_support import LANGUAGE_PROFILES, voices_for_language
+from core.utils.deepgram_flux_catalogue import DEEPGRAM_FLUX_LANGUAGES
 
 TAG = __name__
 
@@ -301,10 +302,30 @@ class PromptManager:
             selected_tts = self.config.get("selected_module", {}).get("TTS", "")
             selected_tts_config = self.config.get("TTS", {}).get(selected_tts, {})
             tts_provider = selected_tts_config.get("type", "kokoro")
-            supported_languages = "; ".join(
-                f"{profile['name']}: {', '.join(voices_for_language(language, provider=tts_provider))}"
-                for language, profile in LANGUAGE_PROFILES.items()
-            )
+            if tts_provider == "deepgram_flux":
+                language_entries = []
+                for code, data in DEEPGRAM_FLUX_LANGUAGES.items():
+                    names = {voice[1]: voice[0] for voice in data["voices"]}
+                    priority = [
+                        f"{gender} {names[model]}"
+                        for gender, model in data["primary"].items()
+                        if model and model in names
+                    ]
+                    optional_count = sum(
+                        voice[4] == "optional" for voice in data["voices"]
+                    )
+                    label = f"{data['name']}: {', '.join(priority)}"
+                    if optional_count:
+                        label += f"; {optional_count} optional voices"
+                    if data["availability"] == "early_access":
+                        label += " (Early Access)"
+                    language_entries.append(label)
+                supported_languages = "; ".join(language_entries)
+            else:
+                supported_languages = "; ".join(
+                    f"{profile['name']}: {', '.join(voices_for_language(language, provider=tts_provider))}"
+                    for language, profile in LANGUAGE_PROFILES.items()
+                )
             self.logger.bind(tag=TAG).debug(f"Fetched Selected Language: {language}")
 
             # Replace Template Variables

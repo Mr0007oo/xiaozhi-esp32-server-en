@@ -9,6 +9,8 @@ from core.utils.language_support import (
     save_device_preference,
     supported_language_names,
     KOKORO_VOICES,
+    DEEPGRAM_FLUX_LANGUAGES,
+    deepgram_stt_language_hint,
     language_for_voice,
     normalize_voice,
     parse_voice_command,
@@ -176,10 +178,93 @@ def test_deepgram_flux_voice_catalogue_and_hindi_voice_commands():
         voices_for_language,
     )
 
-    assert voices_for_language("Hindi", provider="deepgram_flux") == (
+    assert voices_for_language("Hindi", provider="deepgram_flux")[:3] == (
         "flux-ajay-hi", "flux-anjali-hi", "flux-shreya-hi"
     )
-    assert len(supported_voice_names(provider="deepgram_flux")) == 10
+    assert len(DEEPGRAM_FLUX_LANGUAGES) == 47
+    assert len(supported_voice_names(provider="deepgram_flux")) == 356
     assert language_for_voice("flux-sienna-en") == "en-us"
     assert parse_voice_command("अंजलि की आवाज़ में बोलो") == "flux-anjali-hi"
     assert parse_voice_command("श्रेया voice लगाओ") == "flux-shreya-hi"
+
+
+def test_complete_deepgram_flux_catalogue_has_priority_pairs_and_optional_voices():
+    voices = supported_voice_names(provider="deepgram_flux")
+    assert len(voices) == 356
+    assert len(set(voices)) == 356
+    assert len(DEEPGRAM_FLUX_LANGUAGES) == 47
+    assert sum(item["availability"] == "standard" for item in DEEPGRAM_FLUX_LANGUAGES.values()) == 13
+    assert sum(item["availability"] == "early_access" for item in DEEPGRAM_FLUX_LANGUAGES.values()) == 34
+    assert voices_for_language("Hindi", provider="deepgram_flux")[:2] == (
+        "flux-ajay-hi", "flux-anjali-hi"
+    )
+    assert "flux-shreya-hi" in voices_for_language("Hindi", provider="deepgram_flux")
+    assert voices_for_language("French", provider="deepgram_flux")[:2] == (
+        "flux-arnaud-fr", "flux-camille-fr"
+    )
+    assert voices_for_language("Urdu", provider="deepgram_flux") == (
+        "flux-usman-ur", "flux-ambreen-ur"
+    )
+    assert DEEPGRAM_FLUX_LANGUAGES["yue"]["primary"]["female"] is None
+    assert DEEPGRAM_FLUX_LANGUAGES["bg"]["primary"]["male"] is None
+
+
+def test_deepgram_language_aliases_voice_scoping_and_stt_hints():
+    assert normalize_language("Bengali") is None
+    assert normalize_language("Bengali", provider="deepgram_flux") == "bn"
+    assert normalize_language("Gujarati", provider="deepgram_flux") == "gu"
+    assert normalize_language("Marathi", provider="deepgram_flux") == "mr"
+    assert normalize_language("Tamil", provider="deepgram_flux") == "ta"
+    assert normalize_language("Telugu", provider="deepgram_flux") == "te"
+    assert normalize_language("Cantonese", provider="deepgram_flux") == "yue"
+    assert normalize_language("Taiwanese Mandarin", provider="deepgram_flux") == "zh-tw"
+    assert normalize_language("Portuguese (Portugal)", provider="deepgram_flux") == "pt-pt"
+    assert normalize_language("Flemish", provider="deepgram_flux") == "nl-be"
+    assert normalize_voice("flux-camille-fr", "French", provider="deepgram_flux") == "flux-camille-fr"
+    assert normalize_voice("flux-ajay-hi", "French", provider="deepgram_flux") is None
+    assert normalize_voice("flux-warren-en", "British English", provider="deepgram_flux") == "flux-warren-en"
+    assert deepgram_stt_language_hint("Chinese") == "zh-CN"
+    assert deepgram_stt_language_hint("Cantonese") == "zh-HK"
+    assert deepgram_stt_language_hint("Flemish") == "nl-BE"
+    assert deepgram_stt_language_hint("Portuguese (Portugal)") == "pt-PT"
+    assert deepgram_stt_language_hint("Urdu") is None
+    assert parse_language_command("Please speak in Bengali") is None
+    assert parse_language_command("Please speak in Bengali", provider="deepgram_flux") == ("manual", "bn")
+    assert detect_language("નમસ્તે", provider="deepgram_flux") == "gu"
+    assert detect_language("નમસ્તે") == "en-us"
+
+
+def test_all_deepgram_voice_names_and_ids_are_selectable():
+    assert parse_voice_command("Use Arjun voice") == "flux-arjun-hi"
+    assert parse_voice_command("Switch to Camille voice") == "flux-camille-fr"
+    assert parse_voice_command("Select Solomiya voice") == "flux-solomiya-uk"
+    assert parse_voice_command("Use Manlok voice") == "flux-manlok-zh"
+    assert parse_voice_command("Use voice flux-ambreen-ur") == "flux-ambreen-ur"
+    assert parse_voice_command("Use Shreya voice", provider="deepgram_flux") == "flux-shreya-hi"
+    assert parse_voice_command("Use Shreya voice", provider="kokoro") is None
+    assert parse_voice_command("Use voice af_sarah", provider="deepgram_flux") is None
+
+
+def test_deepgram_only_language_preference_persists_without_expanding_kokoro(monkeypatch, tmp_path):
+    preference_file = tmp_path / "device-language-preferences.json"
+    monkeypatch.setenv("XIAOZHI_LANGUAGE_PREFS_FILE", str(preference_file))
+
+    save_device_preference(
+        "device-123",
+        "manual",
+        "Bengali",
+        "flux-shreya-hi",
+        provider="deepgram_flux",
+    )
+
+    assert load_device_preference("device-123", provider="deepgram_flux") == {
+        "mode": "manual",
+        "language": "bn",
+        "voice": "flux-shreya-hi",
+    }
+    # Other providers continue to see only their original language catalogue.
+    assert load_device_preference("device-123") == {
+        "mode": "manual",
+        "language": "",
+        "voice": "flux-shreya-hi",
+    }
