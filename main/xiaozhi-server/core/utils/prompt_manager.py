@@ -298,8 +298,11 @@ class PromptManager:
                 .get("language")
                 or "Chinese"
             )
+            selected_tts = self.config.get("selected_module", {}).get("TTS", "")
+            selected_tts_config = self.config.get("TTS", {}).get(selected_tts, {})
+            tts_provider = selected_tts_config.get("type", "kokoro")
             supported_languages = "; ".join(
-                f"{profile['name']}: {', '.join(voices_for_language(language))}"
+                f"{profile['name']}: {', '.join(voices_for_language(language, provider=tts_provider))}"
                 for language, profile in LANGUAGE_PROFILES.items()
             )
             self.logger.bind(tag=TAG).debug(f"Fetched Selected Language: {language}")

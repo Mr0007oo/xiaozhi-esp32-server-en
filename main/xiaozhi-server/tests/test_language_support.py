@@ -75,6 +75,21 @@ def test_language_switch_commands():
     assert detect_language("hello", "english") == "en-us"
 
 
+
+def test_devanagari_language_switch_commands():
+    commands = {
+        "हिंदी में बोलो": "hi",
+        "हिंदी में बात करो": "hi",
+        "स्पेनिश में बोलो": "es",
+        "फ्रेंच में जवाब दो": "fr",
+        "अंग्रेज़ी में बोलो": "en-us",
+        "जापानी में बोलो": "ja",
+    }
+    for command, expected in commands.items():
+        assert parse_language_command(command) == ("manual", expected)
+    assert parse_language_command("स्वचालित भाषा मोड") == ("auto", None)
+    assert parse_language_command("अपने आप भाषा पहचानो") == ("auto", None)
+
 def test_preferences_are_persistent_and_isolated_per_device(tmp_path, monkeypatch):
     store = tmp_path / "preferences.json"
     monkeypatch.setenv("XIAOZHI_LANGUAGE_PREFS_FILE", str(store))
@@ -131,3 +146,40 @@ def test_voice_preference_persists_and_isolated_per_device(tmp_path, monkeypatch
     assert load_device_preference("device-A") == {
         "mode": "manual", "language": "hi", "voice": "af_heart"
     }
+
+
+def test_deepgram_voice_catalogue_and_provider_scoping():
+    assert normalize_voice("flux-ajay-hi", "hi") == "flux-ajay-hi"
+    assert normalize_voice("flux-anjali-hi", "hi", provider="deepgram_flux") == "flux-anjali-hi"
+    assert normalize_voice("flux-shreya-hi", "hi", provider="kokoro") is None
+    assert normalize_voice("af_heart", "en-us", provider="deepgram_flux") is None
+    assert normalize_voice("flux-sienna-en", "en-us", provider="deepgram_flux") == "flux-sienna-en"
+    assert parse_voice_command("Use Ajay voice") == "flux-ajay-hi"
+    assert parse_voice_command("Switch to Anjali voice") == "flux-anjali-hi"
+    assert parse_voice_command("Use flux-shreya-hi") == "flux-shreya-hi"
+    assert parse_voice_command("Use Sienna voice") == "flux-sienna-en"
+
+
+def test_deepgram_voice_preference_persists(tmp_path, monkeypatch):
+    store = tmp_path / "preferences.json"
+    monkeypatch.setenv("XIAOZHI_LANGUAGE_PREFS_FILE", str(store))
+    save_device_preference("device-DG", "manual", "Hindi", "flux-shreya-hi")
+    assert load_device_preference("device-DG") == {
+        "mode": "manual", "language": "hi", "voice": "flux-shreya-hi"
+    }
+
+
+def test_deepgram_flux_voice_catalogue_and_hindi_voice_commands():
+    from core.utils.language_support import (
+        language_for_voice,
+        supported_voice_names,
+        voices_for_language,
+    )
+
+    assert voices_for_language("Hindi", provider="deepgram_flux") == (
+        "flux-ajay-hi", "flux-anjali-hi", "flux-shreya-hi"
+    )
+    assert len(supported_voice_names(provider="deepgram_flux")) == 10
+    assert language_for_voice("flux-sienna-en") == "en-us"
+    assert parse_voice_command("अंजलि की आवाज़ में बोलो") == "flux-anjali-hi"
+    assert parse_voice_command("श्रेया voice लगाओ") == "flux-shreya-hi"

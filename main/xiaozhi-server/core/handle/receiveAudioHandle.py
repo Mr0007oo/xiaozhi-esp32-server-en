@@ -97,6 +97,8 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     )
     if device_id:
         preference = load_device_preference(device_id)
+    # Keep the preference on this connection for per-device Groq Whisper hints.
+    conn.language_preference = preference
     language_command = parse_language_command(language_detection_text)
     if language_command:
         mode, selected_language = language_command
@@ -148,7 +150,11 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     response_language = (
         language_profile["prompt_name"] if language_profile else configured_language
     )
-    selected_voice = normalize_voice(preference.get("voice"), language_key)
+    selected_voice = normalize_voice(
+        preference.get("voice"),
+        language_key,
+        provider=getattr(conn.tts, "voice_catalog", "kokoro"),
+    )
     conn.current_turn_language = language_key
     conn.current_turn_voice = selected_voice
 
