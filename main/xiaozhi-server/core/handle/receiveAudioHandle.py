@@ -11,6 +11,7 @@ from core.handle.abortHandle import handleAbortMessage
 from core.handle.intentHandler import handle_user_intent
 from core.utils.output_counter import check_device_output_limit
 from core.handle.sendAudioHandle import send_stt_message, SentenceType
+from core.utils.deepgram_flux_catalogue import DEEPGRAM_FLUX_LANGUAGES
 from core.utils.language_support import (
     detect_language,
     load_device_preference,
@@ -91,15 +92,22 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     # Manual preferences are loaded per device; automatic mode follows each
     # utterance's ASR language metadata (with a conservative text fallback).
     device_id = getattr(conn, "device_id", None)
+    tts_catalog = getattr(conn.tts, "voice_catalog", "kokoro")
+    language_provider = "deepgram_flux" if tts_catalog == "deepgram_flux" else None
+    language_provider_kwargs = (
+        {"provider": language_provider} if language_provider else {}
+    )
     preference = getattr(
         conn, "language_preference",
         {"mode": "auto", "language": "", "voice": ""},
     )
     if device_id:
-        preference = load_device_preference(device_id)
+        preference = load_device_preference(device_id, **language_provider_kwargs)
     # Keep the preference on this connection for per-device Groq Whisper hints.
     conn.language_preference = preference
-    language_command = parse_language_command(language_detection_text)
+    language_command = parse_language_command(
+        language_detection_text, provider=language_provider
+    )
     if language_command:
         mode, selected_language = language_command
         preference = {
@@ -111,14 +119,17 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
         try:
             if preference.get("voice"):
                 save_device_preference(
-                    device_id, mode, selected_language, preference["voice"]
+                    device_id, mode, selected_language, preference["voice"],
+                    **language_provider_kwargs,
                 )
             else:
-                save_device_preference(device_id, mode, selected_language)
+                save_device_preference(
+                    device_id, mode, selected_language, **language_provider_kwargs
+                )
         except Exception as exc:
             conn.logger.bind(tag=TAG).warning(f"Could not persist device language preference: {exc}")
 
-    voice_command = parse_voice_command(language_detection_text)
+    voice_command = parse_voice_command(language_detection_text, provider=tts_catalog)
     if voice_command:
         # Voice choice is independent from language mode. It is applied only
         # when the selected voice supports the language of a particular turn.
@@ -130,6 +141,7 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
                 preference.get("mode", "auto"),
                 preference.get("language") or None,
                 voice_command,
+                **language_provider_kwargs,
             )
         except Exception as exc:
             conn.logger.bind(tag=TAG).warning(
@@ -145,15 +157,29 @@ async def startToChat(conn: "ConnectionHandler", text, speaker=None):
     if preference.get("mode") == "manual" and preference.get("language"):
         language_key = preference["language"]
     else:
-        language_key = detect_language(language_detection_text, detected_language, configured_language)
+        language_key = detect_language(
+            language_detection_text,
+            detected_language,
+            configured_language,
+            provider=language_provider,
+        )
     language_profile = profile_for_language(language_key)
+    deepgram_language = (
+        DEEPGRAM_FLUX_LANGUAGES.get(language_key)
+        if tts_catalog == "deepgram_flux"
+        else None
+    )
     response_language = (
-        language_profile["prompt_name"] if language_profile else configured_language
+        language_profile["prompt_name"]
+        if language_profile
+        else deepgram_language["name"]
+        if deepgram_language
+        else configured_language
     )
     selected_voice = normalize_voice(
         preference.get("voice"),
         language_key,
-        provider=getattr(conn.tts, "voice_catalog", "kokoro"),
+        provider=tts_catalog,
     )
     conn.current_turn_language = language_key
     conn.current_turn_voice = selected_voice

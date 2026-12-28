@@ -12,7 +12,7 @@ import websockets
 from config.logger import setup_logging
 from core.providers.asr.base import ASRProviderBase
 from core.providers.asr.dto.dto import InterfaceType
-from core.utils.language_support import normalize_language
+from core.utils.language_support import deepgram_stt_language_hint
 
 TAG = __name__
 logger = setup_logging()
@@ -78,9 +78,9 @@ class ASRProvider(ASRProviderBase):
     def _desired_language_hints(self, conn) -> list[str]:
         preference = getattr(conn, "language_preference", {}) or {}
         if preference.get("mode") == "manual" and preference.get("language"):
-            language = normalize_language(preference["language"])
-            if language:
-                return [language.split("-", 1)[0]]
+            hint = deepgram_stt_language_hint(preference["language"])
+            if hint:
+                return [hint]
         return list(self.auto_language_hints)
 
     def _build_url(self) -> str:

@@ -42,7 +42,7 @@ async def test_manual_language_command_works_on_first_voiceprint_turn(monkeypatc
     monkeypatch.setattr(
         receiveAudioHandle,
         "load_device_preference",
-        lambda _device_id: {"mode": "auto", "language": ""},
+        lambda _device_id, provider=None: {"mode": "auto", "language": ""},
     )
     save_preference = Mock()
     monkeypatch.setattr(receiveAudioHandle, "save_device_preference", save_preference)
@@ -70,7 +70,7 @@ async def test_asr_language_metadata_is_used_with_first_speaker_introduction(mon
     monkeypatch.setattr(
         receiveAudioHandle,
         "load_device_preference",
-        lambda _device_id: {"mode": "auto", "language": ""},
+        lambda _device_id, provider=None: {"mode": "auto", "language": ""},
     )
     monkeypatch.setattr(receiveAudioHandle, "save_device_preference", Mock())
     send_stt = AsyncMock()
@@ -94,7 +94,7 @@ async def test_voice_command_is_persisted_and_attached_to_turn(monkeypatch):
     conn = make_connection()
     monkeypatch.setattr(
         receiveAudioHandle, "load_device_preference",
-        lambda _device_id: {"mode": "auto", "language": ""},
+        lambda _device_id, provider=None: {"mode": "auto", "language": ""},
     )
     save_preference = Mock()
     monkeypatch.setattr(receiveAudioHandle, "save_device_preference", save_preference)
@@ -108,3 +108,48 @@ async def test_voice_command_is_persisted_and_attached_to_turn(monkeypatch):
     save_preference.assert_called_once_with("device-1", "auto", None, "af_sarah")
     assert conn.tts.set_turn_language.call_args.args[2] == "af_sarah"
     intent.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_manual_deepgram_only_language_sets_correct_response_language(monkeypatch):
+    conn = make_connection()
+    conn.tts.voice_catalog = "deepgram_flux"
+    monkeypatch.setattr(
+        receiveAudioHandle,
+        "load_device_preference",
+        lambda _device_id, provider=None: {"mode": "auto", "language": ""},
+    )
+    monkeypatch.setattr(receiveAudioHandle, "save_device_preference", Mock())
+    monkeypatch.setattr(receiveAudioHandle, "send_stt_message", AsyncMock())
+    monkeypatch.setattr(receiveAudioHandle, "handle_user_intent", AsyncMock(return_value=False))
+
+    recognized = json.dumps(
+        {"speaker": "Alex", "content": "Speak in Bengali", "language": "english"}
+    )
+    await receiveAudioHandle.startToChat(conn, recognized)
+
+    assert conn.current_turn_language == "bn"
+    assert conn.prompt_manager.build_enhanced_prompt.call_args.kwargs["response_language"] == "Bengali"
+    assert conn.tts.set_turn_language.call_args.args[1] == "bn"
+
+
+@pytest.mark.asyncio
+async def test_deepgram_only_languages_do_not_expand_kokoro_support(monkeypatch):
+    conn = make_connection()
+    conn.tts.voice_catalog = "kokoro"
+    monkeypatch.setattr(
+        receiveAudioHandle,
+        "load_device_preference",
+        lambda _device_id, provider=None: {"mode": "auto", "language": ""},
+    )
+    monkeypatch.setattr(receiveAudioHandle, "save_device_preference", Mock())
+    monkeypatch.setattr(receiveAudioHandle, "send_stt_message", AsyncMock())
+    monkeypatch.setattr(receiveAudioHandle, "handle_user_intent", AsyncMock(return_value=False))
+
+    recognized = json.dumps(
+        {"speaker": "Alex", "content": "Speak in Bengali", "language": "english"}
+    )
+    await receiveAudioHandle.startToChat(conn, recognized)
+
+    assert conn.current_turn_language == "en-us"
+    assert conn.prompt_manager.build_enhanced_prompt.call_args.kwargs["response_language"] == "English"

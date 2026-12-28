@@ -12,16 +12,17 @@ from websockets.sync.client import connect
 
 from config.logger import setup_logging
 from core.providers.tts.base import TTSProviderBase
-from core.utils.language_support import normalize_language, normalize_voice
+from core.utils.language_support import (
+    DEEPGRAM_DEFAULT_VOICES,
+    DEEPGRAM_LANGUAGE_GROUPS,
+    normalize_language,
+    normalize_voice,
+)
 
 TAG = __name__
 logger = setup_logging()
 
-HINDI_VOICES = {"flux-ajay-hi", "flux-anjali-hi", "flux-shreya-hi"}
-AMERICAN_ENGLISH_VOICES = {
-    "flux-sienna-en", "flux-jordan-en", "flux-jess-en", "flux-heather-en",
-    "flux-cole-en", "flux-hannah-en", "flux-cliff-en",
-}
+ENGLISH_REGIONAL_DEFAULTS = {"en-gb": "flux-warren-en"}
 
 
 def _read_api_key(config: dict) -> str:
@@ -68,17 +69,26 @@ class TTSProvider(TTSProviderBase):
         self._apply_percentage_params(config)
 
     def _voice_for_turn(self) -> str:
-        language = normalize_language(self.current_turn_language)
+        language = normalize_language(self.current_turn_language, provider="deepgram_flux")
         selected = normalize_voice(
             self.current_turn_voice, language, provider="deepgram_flux"
         )
-        if language == "hi":
-            return selected if selected in HINDI_VOICES else self.default_hindi_voice
-        if language == "en-us":
-            return selected if selected in AMERICAN_ENGLISH_VOICES else self.default_english_voice
-        if selected and selected.startswith("flux-"):
+        if selected:
             return selected
-        return self.default_model
+        if language == "hi":
+            configured = normalize_voice(
+                self.default_hindi_voice, "hi", provider="deepgram_flux"
+            )
+            return configured or DEEPGRAM_DEFAULT_VOICES["hi"]
+        if language == "en-us":
+            configured = normalize_voice(
+                self.default_english_voice, "en-us", provider="deepgram_flux"
+            )
+            return configured or DEEPGRAM_DEFAULT_VOICES["en-us"]
+        if language == "en-gb":
+            return ENGLISH_REGIONAL_DEFAULTS["en-gb"]
+        catalogue_language = DEEPGRAM_LANGUAGE_GROUPS.get(language, language)
+        return DEEPGRAM_DEFAULT_VOICES.get(catalogue_language, self.default_model)
 
     def _connect(self, model: str):
         if self._ws is not None and self._ws_model == model:
