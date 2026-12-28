@@ -17,6 +17,7 @@ services:
     volumes:
       - ./data:/opt/xiaozhi-esp32-server/data
       - ./main/xiaozhi-server/models:/opt/xiaozhi-esp32-server/models:ro
+      - ${DEEPGRAM_API_KEY_FILE:-/home/freeapi/.deepgram-api-key-file}:/run/secrets/deepgram-api-key:ro
 
   web:
     image: ghcr.io/mr0007oo/xiaozhi-esp32-server-en:web_latest

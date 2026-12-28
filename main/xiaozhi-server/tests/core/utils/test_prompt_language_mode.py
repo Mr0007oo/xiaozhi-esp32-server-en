@@ -52,3 +52,24 @@ def test_prompt_catalogue_includes_all_kokoro_voice_ids():
     assert "af_heart" in result
     assert "hf_alpha" in result
     assert all(voice in result for voice in supported_voice_names())
+
+
+def test_prompt_uses_deepgram_voice_catalogue_when_flux_tts_is_selected():
+    manager = object.__new__(PromptManager)
+    manager.base_prompt_template = "{{ supported_languages }}"
+    manager.config = {
+        "selected_module": {"TTS": "TTS_DeepgramFlux"},
+        "TTS": {
+            "TTS_DeepgramFlux": {"type": "deepgram_flux"}
+        },
+    }
+    manager.cache_manager = EmptyCache()
+    manager.CacheType = SimpleNamespace(DEVICE_PROMPT="device")
+    manager.context_data = {}
+    manager.logger = Mock()
+    manager._get_current_time_info = lambda: ("2026-12-28", "Monday", "")
+
+    result = manager.build_enhanced_prompt("Base prompt", "device-123")
+    assert "Hindi: flux-ajay-hi, flux-anjali-hi, flux-shreya-hi" in result
+    assert "American English: flux-sienna-en" in result
+    assert "af_heart" not in result

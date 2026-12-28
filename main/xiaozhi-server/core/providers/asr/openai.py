@@ -40,6 +40,10 @@ class ASRProvider(ASRProviderBase):
             logger.bind(tag=TAG).info(f"file path: {file_path}")
             headers = {"Authorization": f"Bearer {self.api_key}"}
             data = {"model": self.model, "response_format": self.response_format}
+            # ISO-639-1 language hint is scoped to this device's current turn.
+            requested_language = getattr(artifacts, "language", None)
+            if requested_language:
+                data["language"] = str(requested_language).split("-", 1)[0]
 
             with open(file_path, "rb") as audio_file:
                 files = {"file": audio_file}

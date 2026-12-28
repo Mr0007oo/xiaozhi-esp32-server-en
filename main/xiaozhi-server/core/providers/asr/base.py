@@ -115,8 +115,14 @@ class ASRProviderBase(ABC):
                 wav_data = self._pcm_to_wav(combined_pcm_data)
 
             # Define the ASR task.
+            preference = getattr(conn, "language_preference", {}) or {}
+            language_override = (
+                preference.get("language")
+                if preference.get("mode") == "manual"
+                else None
+            )
             asr_task = self.speech_to_text_wrapper(
-                asr_audio_task, conn.session_id
+                asr_audio_task, conn.session_id, language_override=language_override
             )
 
             if conn.voiceprint_provider and wav_data:
@@ -250,6 +256,8 @@ class ASRProviderBase(ABC):
         """WAV file path."""
         temp_path: Optional[str]
         """Temporary WAV file path."""
+        language: Optional[str] = None
+        """Optional per-device ISO language hint for ASR."""
 
     def get_current_artifacts(self) -> Optional["ASRProviderBase.AudioArtifacts"]:
         return self._current_artifacts
@@ -291,7 +299,8 @@ class ASRProviderBase(ABC):
         return file_path
 
     async def speech_to_text_wrapper(
-        self, pcm_data: List[bytes], session_id: str
+        self, pcm_data: List[bytes], session_id: str,
+        language_override: Optional[str] = None,
     ) -> Tuple[Optional[str], Optional[str]]:
         file_path = None
         temp_path = None
@@ -318,6 +327,7 @@ class ASRProviderBase(ABC):
                     pcm_bytes=combined_pcm_data,
                     file_path=file_path,
                     temp_path=temp_path,
+                    language=language_override,
                 )
 
             text, _ = await self.speech_to_text(

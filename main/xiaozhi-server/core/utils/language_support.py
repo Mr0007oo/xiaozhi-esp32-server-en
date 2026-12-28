@@ -1,4 +1,4 @@
-"""Per-device response-language preferences and Kokoro voice mapping.
+"""Per-device response-language preferences and provider-aware voice mapping.
 
 The JSON preference file is intended to live under the server's persistent data
 volume. Each device ID has an independent record; no process-global language
@@ -52,6 +52,27 @@ VOICE_LANGUAGE_CODES = {
     for language_code, voice_ids in KOKORO_VOICES.items()
     for voice in voice_ids
 }
+
+# Deepgram Flux TTS voice IDs, verified against the official voice catalogue.
+DEEPGRAM_FLUX_VOICES = {
+    "hi": ("flux-ajay-hi", "flux-anjali-hi", "flux-shreya-hi"),
+    "en-us": (
+        "flux-sienna-en", "flux-jordan-en", "flux-jess-en",
+        "flux-heather-en", "flux-cole-en", "flux-hannah-en", "flux-cliff-en",
+    ),
+}
+DEEPGRAM_VOICE_LANGUAGE_CODES = {
+    **{voice: "h" for voice in DEEPGRAM_FLUX_VOICES["hi"]},
+    **{voice: "a" for voice in DEEPGRAM_FLUX_VOICES["en-us"]},
+}
+
+DEEPGRAM_VOICE_ALIASES = {
+    "ajay": "flux-ajay-hi", "anjali": "flux-anjali-hi",
+    "shreya": "flux-shreya-hi", "sienna": "flux-sienna-en",
+    "jordan": "flux-jordan-en", "jess": "flux-jess-en",
+    "heather": "flux-heather-en", "cole": "flux-cole-en",
+    "hannah": "flux-hannah-en", "cliff": "flux-cliff-en",
+}
 LANGUAGE_CODE_TO_PROFILE = {
     profile["lang_code"]: language
     for language, profile in LANGUAGE_PROFILES.items()
@@ -62,7 +83,11 @@ ALIASES = {
     "us english": "en-us", "british english": "en-gb", "english uk": "en-gb",
     "uk english": "en-gb", "spanish": "es", "espanol": "es", "español": "es",
     "french": "fr", "francais": "fr", "français": "fr",
-    "hindi": "hi", "हिंदी": "hi", "italian": "it", "italiano": "it",
+    "hindi": "hi", "हिंदी": "hi", "अंग्रेज़ी": "en-us", "अंग्रेजी": "en-us",
+    "ब्रिटिश अंग्रेज़ी": "en-gb", "स्पेनिश": "es", "फ्रेंच": "fr", "इतालवी": "it",
+    "जापानी": "ja", "पुर्तगाली": "pt-br", "चीनी": "zh", "मंदारिन": "zh",
+    "italian": "it", "italiano": "it", "japanese": "ja", "日本語": "ja",
+    "pt": "pt-br", "portuguese": "pt-br",
     "japanese": "ja", "日本語": "ja", "pt": "pt-br", "portuguese": "pt-br",
     "brazilian portuguese": "pt-br", "português": "pt-br",
     "chinese": "zh", "mandarin": "zh", "中文": "zh",
@@ -77,20 +102,34 @@ def supported_language_names() -> list[str]:
     return [profile["name"] for profile in LANGUAGE_PROFILES.values()]
 
 
-def voices_for_language(language: Any) -> tuple[str, ...]:
+def voices_for_language(
+    language: Any, provider: str | None = None
+) -> tuple[str, ...]:
     profile = profile_for_language(language)
-    return KOKORO_VOICES.get(profile["lang_code"], ()) if profile else ()
+    if not profile:
+        return ()
+    if provider == "deepgram_flux":
+        return DEEPGRAM_FLUX_VOICES.get(normalize_language(language), ())
+    return KOKORO_VOICES.get(profile["lang_code"], ())
 
 
-def supported_voice_names() -> list[str]:
-    return [voice for voices in KOKORO_VOICES.values() for voice in voices]
+def supported_voice_names(provider: str | None = None) -> list[str]:
+    catalogue = DEEPGRAM_FLUX_VOICES if provider == "deepgram_flux" else KOKORO_VOICES
+    return [voice for voices in catalogue.values() for voice in voices]
 
 
-def normalize_voice(value: Any, language: Any = None) -> str | None:
+def normalize_voice(
+    value: Any, language: Any = None, provider: str | None = None
+) -> str | None:
     if value is None:
         return None
     voice = str(value).strip().lower()
-    code = VOICE_LANGUAGE_CODES.get(voice)
+    if provider == "deepgram_flux":
+        code = DEEPGRAM_VOICE_LANGUAGE_CODES.get(voice)
+    elif provider == "kokoro":
+        code = VOICE_LANGUAGE_CODES.get(voice)
+    else:
+        code = VOICE_LANGUAGE_CODES.get(voice) or DEEPGRAM_VOICE_LANGUAGE_CODES.get(voice)
     if code is None:
         return None
     profile = profile_for_language(language) if language is not None else None
@@ -101,13 +140,31 @@ def normalize_voice(value: Any, language: Any = None) -> str | None:
 
 def language_for_voice(value: Any) -> str | None:
     voice = normalize_voice(value)
+    if voice in DEEPGRAM_VOICE_LANGUAGE_CODES:
+        return "hi" if DEEPGRAM_VOICE_LANGUAGE_CODES[voice] == "h" else "en-us"
     code = VOICE_LANGUAGE_CODES.get(voice) if voice else None
     return LANGUAGE_CODE_TO_PROFILE.get(code) if code else None
 
 
 def parse_voice_command(text: str) -> str | None:
-    """Extract a known Kokoro voice ID from an explicit voice-selection request."""
+    """Extract a supported Kokoro or Deepgram voice from an explicit request."""
     value = (text or "").strip().lower()
+    named = re.search(
+        r"\b(?:use|select|choose|set|switch(?:\s+to)?)\s+(?:the\s+)?(ajay|anjali|shreya|sienna|jordan|jess|heather|cole|hannah|cliff)\s+voice\b",
+        value,
+    )
+    if named:
+        return DEEPGRAM_VOICE_ALIASES[named.group(1)]
+    hindi_named = re.search(r"(अजय|अंजलि|श्रेया)", value)
+    if hindi_named and re.search(r"(आवाज़|आवाज|voice|बोलो|बोलें)", value):
+        return {
+            "अजय": "flux-ajay-hi",
+            "अंजलि": "flux-anjali-hi",
+            "श्रेया": "flux-shreya-hi",
+        }[hindi_named.group(1)]
+    deepgram_id = re.search(r"\bflux-[a-z0-9-]+\b", value)
+    if deepgram_id:
+        return normalize_voice(deepgram_id.group(0), provider="deepgram_flux")
     match = re.search(
         r"\b(?:use|select|choose|set|switch(?:\s+to)?)\s+(?:the\s+)?(?:kokoro\s+)?voice\s+(?:to\s+)?([a-z]{2}_[a-z0-9_]+)\b",
         value,
@@ -194,6 +251,8 @@ def parse_language_command(text: str) -> tuple[str, str | None] | None:
         r"^\s*(?:auto(?:matic)?(?:\s+language)?(?:\s+mode)?|detect language|follow my language)(?:\s+please)?\s*[.!?।]*$",
         r"\b(?:switch|change|set|return)\s+(?:back\s+)?to\s+(?:automatic|auto)(?:\s+language)?(?:\s+mode)?\b",
         r"\b(language|भाषा)\s+(?:auto|automatic|अपने आप)\b",
+        r"^\s*(?:स्वचालित|ऑटो)(?:\s+भाषा)?(?:\s+मोड)?\s*[.!?।]*$",
+        r"अपने आप भाषा पहचानो",
     )
     if any(re.search(pattern, value) for pattern in auto_patterns):
         return ("auto", None)
@@ -204,7 +263,7 @@ def parse_language_command(text: str) -> tuple[str, str | None] | None:
         r"\b(?:speak|reply|respond|answer|talk)\s+(?:in|using)\s+(.+)$",
         r"\b(?:switch|change)\s+to\s+(.+)$",
         r"\b(.+?)\s+mein\s+baat\s+karo\b",
-        r"\b(.+?)\s+में\s+(?:बात\s+करो|बोलो)\b",
+        r"^\s*(.+?)\s+में\s+(?:बात\s+करो|बोलो|जवाब\s+दो)\s*[.!?।]*$",
     )
     for pattern in manual_patterns:
         match = re.search(pattern, value)
